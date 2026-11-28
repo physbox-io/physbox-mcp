@@ -42,10 +42,10 @@
       "GEARS ARE COUPLED BY PROXIMITY, not by their teeth touching. Any body whose id contains 'gear' and has a hinge is coupled to another such body when (1) their hinge axes are parallel, (2) a wheel of each overlaps the other's along the axis, i.e. they lie in the same plane, and (3) the axes are between 0.5 and 1.2 times the sum of those two wheels' radii apart; the ratio is -r_other/r_this. A WHEEL is, in this order: each cylinder or capsule geom (its radius; geoms with role 'visual' or csg 'difference' do not count); else a cut gear's pitch circle (physics_build_mechanism); else each mesh geom, which includes an 'extrude' polygon, a lathe or an OpenSCAD part: its widest radius from the hinge, or, when its outline has teeth (counted around the axis, at a gear's depth for that count), its pitch radius tip*N/(N+2), and two toothed wheels couple at the exact ratio of their teeth. A body with only boxes has no wheel and is never coupled. An arbor with a wheel and a pinion at different heights offers each separately. A RACK is a slide body marked isRack: true (a rack cut by physics_build_mechanism is one already); its name does not matter. It couples to any hinged wheel (a round geom, or a cut gear's pitch circle) whose hinge axis is square to the slide, that lies in the rack's plane over its length, with the rack's face toward it within 30% of the wheel's radius from the axis (a cut rack's origin is its pitch line); the ratio is theta = x/r, signed by the side the rack is on, so a rack above a pinion and one below it run opposite ways. A marked rack that nothing meshes with is named in couplingWarnings. Bodies already tied together by coupleTargetId, directly or along a chain, are left to those couplings, so an explicitly chained train is never coupled again across a fold. Set allowCoupling: false on a body to keep it out of all of this."
     ],
     "scad_and_patterns": [
-      "OpenSCAD designs in this simulator must be scaled to meters (scale([0.001, 0.001, 0.001]) { ... }) at the top-level. Leaving them in default millimeters causes meshes to render 1000x too large, breaking camera zoom bounding boxes and physics stability.",
+      "OpenSCAD `scad` is millimetres, OpenSCAD's own units: write it unscaled, never inside scale([0.001, ...]). A body whose source predates this reads back with `scadUnits: 'm'`; keep that field with its source.",
       "FOR LETTERING ON A PART, USE physics_apply_pattern WITH pattern: 'text', NOT OpenSCAD text() AND NOT HAND-BUILT LETTERS. It engraves or embosses real lettering in any Google font (fontFamily, fontWeight, heightMm), straight, round an arc, along a wave or any SVG path, on any face of any body \u2014 flat, curved or a cylinder's side \u2014 and it exports to STL, 3MF, relief carving and machining like the part. Or pass it at build time as `patterns: [{ at, normal, pattern: 'text', options: { text, fontFamily, heightMm }, depthMm }]` on the body. OpenSCAD's text() is unreliable in the browser compiler (it can compile silently to empty geometry), and stroke-built letters are a workaround from before the text pattern existed.",
       "When performing CSG difference operations in OpenSCAD (such as cutting slots, grooves, or recesses), ensure the subtracted geometries extend slightly past the outer boundaries of the main body. Perfectly coplanar faces at the cutting limits can cause degenerate triangles or rendering artifacts (like flickering or jagged ridges) in the WebGL renderer.",
-      "When generating parametric OpenSCAD scripts (such as sine waves, splines, or ribbons), ALWAYS declare design parameters (e.g. wave_length = 50; // [10:5:200], thickness = 2.0; // [0.5:0.5:10]) on separate lines at the VERY TOP of the SCAD code, outside any scale(), module, or function blocks. Include Customizer range annotations // [min:step:max] so the app can automatically parse them into interactive UI sliders.",
+      "When generating parametric OpenSCAD scripts (such as sine waves, splines, or ribbons), ALWAYS declare design parameters (e.g. wave_length = 50; // [10:5:200], thickness = 2.0; // [0.5:0.5:10]) on separate lines at the VERY TOP of the SCAD code, outside any module or function blocks. Include Customizer range annotations // [min:step:max] so the app can automatically parse them into interactive UI sliders.",
       "A body with a 'scad' script compiles to exactly ONE mesh geom that IS the entire part. The SCAD source is the single source of truth for that body's shape. When converting a primitive-built body to SCAD, or rewriting its SCAD, you MUST also replace its geoms array with just that one mesh geom. Leftover primitives from the previous version are not ignored: they still render and still collide on top of the mesh, and because they are typically unpositioned (pos:[0,0,0], no fromto) they pile up at the body's centre as stray blobs and discs that look like simulator artefacts. Note that physics_update_object with a 'scad' payload only refills the existing mesh geom; it does NOT prune sibling primitives, so send an explicit geoms array to remove them. A dynamic mesh already collides via its convex hull, so do not keep primitives around 'for collision' unless you want a proxy. In that case position it explicitly and mark it role: 'collision' (never drawn), or better, draw it in the SCAD with $physbox_collision (openScadNotes.collisionProxies)."
     ],
     "scene_and_export": [
@@ -79,7 +79,7 @@
       }
     },
     "physics_build_scene": {
-      "summary": "Build and load a scene from simplified `bodies` descriptors with auto-filled defaults (`bodies: []` clears the scene). Waits for OpenSCAD bodies and MJCF compilation and returns `{ ok, error?, scadErrors?, scriptWarnings?, referenceWarnings?, collisionPending?, nodeCount, topLevelCount }`; a body whose `scad` does not compile (or compiles to nothing) makes ok false and is listed in `scadErrors` with OpenSCAD's message. Note: OpenSCAD `scad` units are metres (wrap mm-authored code in `scale([0.001, 0.001, 0.001])`; see `physics_get_schema(section='openScadNotes')`), and simulated garments/clothing can use native `bodyForm` + `cloth` bodies (`physics_get_schema(section='cloth')`). Frames the camera on the scene and starts at t = 0. Follow with `physics_set_note_cards` to describe the scene. Pass `name` to say what the scene is (\"Gear housing\"): the scene button shows it in place of \"Modified scene\", the save dialog starts from it, and exports are named for it. A build without one clears the previous name.",
+      "summary": "Build and load a scene from simplified `bodies` descriptors with auto-filled defaults (`bodies: []` clears the scene). Waits for OpenSCAD bodies and MJCF compilation and returns `{ ok, error?, scadErrors?, scriptWarnings?, referenceWarnings?, collisionPending?, nodeCount, topLevelCount }`; a body whose `scad` does not compile (or compiles to nothing) makes ok false and is listed in `scadErrors` with OpenSCAD's message. Note: OpenSCAD `scad` is millimetres, unscaled (see `physics_get_schema(section='openScadNotes')`), and simulated garments/clothing can use native `bodyForm` + `cloth` bodies (`physics_get_schema(section='cloth')`). Frames the camera on the scene and starts at t = 0. Follow with `physics_set_note_cards` to describe the scene. Pass `name` to say what the scene is (\"Gear housing\"): the scene button shows it in place of \"Modified scene\", the save dialog starts from it, and exports are named for it. A build without one clears the previous name.",
       "details": {
         "compilation_and_notes": "Returns once the scene is built, without waiting for hollow bodies' convex pieces: when some are still being worked out (a few seconds a body, up to ~20 s for a long coiled part, one body at a time) the reply lists them as `collisionPending` with a note. That is not an error and the scene is built; do not build it again. physics_run_headless waits for them. Build and load a scene from simplified body descriptors. Auto-fills safe defaults. Nest child bodies via `children: [...]` on the parent descriptor (top-level `parent` is for physics_add_object, not physics_build_scene); mark visual-only geoms via `geoms: [{ name, role: 'visual', contype: 0, conaffinity: 0 }]` (not top-level `role`). `bodies: []` clears the scene: every body goes, and the reply is { ok: true, nodeCount: 0, topLevelCount: 0 }. Easier than physics_update_scene. Waits for any scad bodies to finish compiling and for MJCF to settle before responding. The response is { ok, error?, scriptWarnings?, referenceWarnings?, nodeCount, topLevelCount } (referenceWarnings: one per target id - coupleTargetId, weldTargetId, connectTargetId, leftTargetId, rightTargetId, pulleyWheelId, weldLastToId - that names no body, names a body where its id is needed, or couples to a body with no joint; such a reference does nothing. nodeCount is every body, nested children included; topLevelCount only the top level), so check `ok`/`error` directly rather than polling physics_get_state. Can take several seconds for scenes with multiple scad bodies. The camera is then framed on the whole scene, every nested body included, as it is when a preset loads; physics_set_camera afterwards to look somewhere else. After the scene lands, write its note card with physics_set_note_cards; nothing else does. The default card says \"Interactive 3D rigid-body physics scene\". Replace it as part of building the scene. A script that does not compile is still saved, and the reply carries scriptWarnings: [\"Script on '<body>' does not compile: <error>. ...\"]; runtime errors surface in physics_get_state.worker.scriptProblems and in physics_run_headless warnings. A new scene starts from t = 0 with an empty telemetry history. A reply of 'Timeout waiting for ...' does not mean the command failed: it may still have run, or still be running. Check physics_get_scene_summary before retrying. Bodies also support declarative `flexure` (`{ kind: 'blade'|'cross_pivot'|'serpentine'|'bistable', filament?: 'pla'|'petg'|'abs'|'asa'|'tpu', thicknessMm?, lengthMm?, widthMm?, folds?, archRiseMm?, jointName?, targetDeflection? }`) to build native compliant flexures in one pass."
       }
@@ -102,14 +102,14 @@
     "physics_create_lattice": {
       "summary": "Add a lattice body (a shape built by connecting points on a grid) and return its id. This is the only way to make one: a primitive, an imported STL, an OpenSCAD body and a sculpt cannot be converted into one.\n\nUse this rather than sculpting for anything CRISP and DIMENSIONED: a bracket, a housing, a mount, a part that has to be 40 mm across and meet another part squarely.\n\nStarts as a closed box `sizeMm` across (default 40 mm, or `empty: true` for no faces) with the cage origin at `pos` (default [0, 0, 0.2], or relative to `parent`). Build an entire part in one call by passing `ops: [{op, ...}]`, `subdiv` (0|1|2 Catmull-Clark passes, default 0), and `thicknessMm` (wall thickness for open shells). All lattice tools use millimetres in the cage frame on a 0.1 mm grid.",
       "details": {
-        "placement_and_frames": "It starts as a closed box `sizeMm` across (default 40 mm), centred on the cage origin. pos is where the CAGE ORIGIN goes in world space (default [0, 0, 0.2]), so with ops a face drawn at x = 150 mm ends up 150 mm from pos; it is dropped in with a free joint, so it falls when the simulation runs. parent (an existing body's id or name) puts it inside that body instead: pos is then relative to the parent, and it is fixed rigidly to the parent. edit:true also opens the lattice tools in the viewport. Only do that when a person is about to carry on by hand: it takes over the viewport and pauses the simulation.\n\nReturns the id and the cage's counts, bounds and size in millimetres. It replies as soon as the body is built: a concave shape's convex pieces are worked out in the background, and until they land the reply (and physics_get_scene_summary) says collisionPending and the body collides as its hull. physics_run_headless waits for them. Do not retry a create that timed out without first checking physics_get_objects for the body. All lattice tools take and return millimetres in the cage's frame, on a 0.1 mm grid. The cage frame stays fixed to the shape through every edit. The body's own origin is the shape's centre of mass, which moves as the shape is edited (the body's `pos` moves with it, so the shape stays where it was drawn). Joint anchors and child bodies are positioned in that body frame. The reply's `cageOriginMm` (also in physics_get_lattice and the scene summary) is where the cage origin sits in the body frame, so a hinge at cage point c goes at c + cageOriginMm (as millimetres, then metres). Edits keep existing joint anchors and child bodies where they were on the shape.\n\nIt weighs its own volume at 1000 kg/m\u00b3 (water), not a fixed kilogram, and the figure follows the shape as it is edited; a lattice in physics_build_scene honours the body's `density` or `mass`. A shape that is not closed is weighed by its convex hull, so wall or cap it before trusting the mass. physics_get_scene_summary's `inertial.massKg` is the figure the solver uses.",
+        "placement_and_frames": "It starts as a closed box `sizeMm` across (default 40 mm), centred on the cage origin. pos is where the CAGE ORIGIN goes in world space (default [0, 0, 0.2]), so with ops a face drawn at x = 150 mm ends up 150 mm from pos; it is dropped in with a free joint, so it falls when the simulation runs. parent (an existing body's id or name) puts it inside that body instead: pos is then relative to the parent, and it is fixed rigidly to the parent. edit:true also opens the lattice tools in the viewport. Only do that when a person is about to carry on by hand: it takes over the viewport and pauses the simulation.\n\nReturns the id and the cage's counts, bounds and size in millimetres. It replies as soon as the body is built: a concave shape's convex pieces are worked out in the background, and until they land the reply (and physics_get_scene_summary) says collisionPending and the body collides as its hull. physics_run_headless waits for them. Do not retry a create that timed out without first checking physics_get_objects for the body. All lattice tools take and return millimetres in the cage's frame, on a 0.1 mm grid. The cage frame stays fixed to the shape through every edit. The body's own origin is the shape's centre of mass, which moves as the shape is edited (the body's `pos` moves with it, so the shape stays where it was drawn). Joint anchors and child bodies are positioned in that body frame. The reply's `cageOriginMm` (also in physics_get_lattice and the scene summary) is where the cage origin sits in the body frame, so a hinge at cage point c goes at c + cageOriginMm (all millimetres). Edits keep existing joint anchors and child bodies where they were on the shape.\n\nIt weighs its own volume at 1000 kg/m\u00b3 (water), not a fixed kilogram, and the figure follows the shape as it is edited; a lattice in physics_build_scene honours the body's `density` or `mass`. A shape that is not closed is weighed by its convex hull, so wall or cap it before trusting the mass. physics_get_scene_summary's `inertial.massKg` is the figure the solver uses.",
         "one_call_ops": "BUILDING IT IN ONE CALL. These optional fields make the whole part in the create, with no round trip per edit:\n- `empty: true` starts with no faces at all instead of the box (so does sizeMm 0). A create whose first op is a revolve and that passes no sizeMm starts empty too.\n- `ops` is a list applied in order to the starting cage, each `{op: <name>, ...fields}`, with the same fields and in millimetres as the tool named in brackets: `extrude` (physics_lattice_extrude: face, distanceMm, axis, mirror), `inset` (physics_lattice_inset: face, amountMm, mirror), `bevel` (physics_lattice_bevel: face, amountMm, mirror), `bevel_edges` (physics_lattice_bevel_edges: edges, radiusMm, mode 'chamfer' or 'fillet', loop, mirror), `faces` (physics_lattice_faces: faces, mirror), `delete_faces` (physics_lattice_delete_faces: faces, mirror), `sharpen` (physics_lattice_sharpen: edges, sharp, loop, mirror), `circle` (physics_lattice_circle: centre, diameterMm, axis, sides, mirror), `revolve` (physics_lattice_revolve: profile e.g. [[0,0,0],[25,0,0],[25,0,80]], axis, degrees, closed, throughMm, segments), `bridge` (physics_lattice_bridge: faceA, faceB), `dimension` (physics_lattice_dimension: corners, axis, mode 'size' or 'position', valueMm, or batch `dimensions: [{axis, mode?, valueMm}, ...]`), `orient` (physics_lattice_orient, no fields), `smooth` (level, as subdiv below) and `wall` (thicknessMm, as below). An unknown op name fails the whole call and nothing is created. The reply's `opsApplied` counts them; read the shape back with physics_get_lattice.\n- `subdiv` is the SMOOTHING level, Catmull-Clark passes over the mesh built from the cage (physics_lattice_smooth): 0 the cage itself with flat faces and hard edges (the default), 1 or 2 rounder. It is NOT a grid subdivision, and anything above 2 is taken as 2. A box smoothed twice is a rounded blob, so leave it at 0 for a crisp part.\n- `thicknessMm` is a wall thickness for an OPEN surface (physics_lattice_wall): the offset runs inwards and closes it into a shell. A closed shape ignores it. When `thicknessMm > 0`, the reply reports both `cageWatertight` (raw open cage) and `watertight` (reflecting the thickened mesh)."
       }
     },
     "physics_create_sculpt": {
       "summary": "Add a free-form sculptable body, started from clay, and return its id. To brush a shape that already exists - an imported STL, a mesh loaded from a scene file, a compiled OpenSCAD part - pass its id straight to physics_sculpt instead: any mesh body can be brushed. A primitive (box, sphere, cylinder...) and a boolean body cannot; neither has a mesh a stroke would last on.\n\n`base` picks the starting shape (default 'sphere'; 'head', 'humanoid' facing +X, 'quadruped', 'bird', 'fish', 'hand', 'cube', 'cylinder'). `pos` is world position (default: standing on the floor at the middle of the view, beside what is there; or relative to `parent`); `sizeMm` is the longest side in mm (default 100).",
       "details": {
-        "bases_sizing_and_mass": "base picks the starting shape (default 'sphere'); see schema.sculpting.bases for the nine and what each is for. Start from the closest base: 'head' is a bust on its shoulders, 'humanoid' a standing mannequin facing +X. pos is the body's position in world space (default: standing on the floor at the middle of the current view, moved along +X past anything already there, as the editor's palette places one; the reply gives the pos it got); the body is dropped in with a free joint, so it falls when the simulation runs. parent (an existing body's id or name) puts it inside that body instead: pos is then relative to the parent, and it is fixed rigidly to the parent.\n\nReturns the id, the base, and the mesh's vertex/face counts, bounds and size in metres. sizeMm is the clay's longest side in millimetres (default 100). Make it the size of the thing being made - a 70 mm pumpkin is sizeMm 70 - rather than sculpting big and scaling later. physics_resize_sculpt changes it afterwards. physics_sculpt's default radius is a sixth of the body's longest side; go smaller for detail.\n\nIt weighs its own volume at 1000 kg/m\u00b3 (water), not a fixed kilogram, and the figure follows the clay through every stroke and resize; a sculpt in physics_build_scene honours the body's `density` or `mass`. physics_get_scene_summary's `inertial.massKg` is the figure the solver uses."
+        "bases_sizing_and_mass": "base picks the starting shape (default 'sphere'); see schema.sculpting.bases for the nine and what each is for. Start from the closest base: 'head' is a bust on its shoulders, 'humanoid' a standing mannequin facing +X. pos is the body's position in world space (default: standing on the floor at the middle of the current view, moved along +X past anything already there, as the editor's palette places one; the reply gives the pos it got); the body is dropped in with a free joint, so it falls when the simulation runs. parent (an existing body's id or name) puts it inside that body instead: pos is then relative to the parent, and it is fixed rigidly to the parent.\n\nReturns the id, the base, and the mesh's vertex/face counts, bounds and size in millimetres. sizeMm is the clay's longest side in millimetres (default 100). Make it the size of the thing being made - a 70 mm pumpkin is sizeMm 70 - rather than sculpting big and scaling later. physics_resize_sculpt changes it afterwards. physics_sculpt's default radius is a sixth of the body's longest side; go smaller for detail.\n\nIt weighs its own volume at 1000 kg/m\u00b3 (water), not a fixed kilogram, and the figure follows the clay through every stroke and resize; a sculpt in physics_build_scene honours the body's `density` or `mass`. physics_get_scene_summary's `inertial.massKg` is the figure the solver uses."
       }
     },
     "physics_cut": {
@@ -137,7 +137,7 @@
     "physics_build_mechanism": {
       "summary": "Build a standard transmission, linkage, or compliant flexure mechanism into the scene with joints, couplings, and drive: `family` is 'gear', 'gear_pair', 'rack_pinion', 'gt2_belt', 'leadscrew', 'cam_follower', 'four_bar', or compliant flexures 'compliant_gripper', 'parallel_flexure', 'cantilever_pawl'. Common args: `origin` [x,y,z] in millimetres, `idPrefix`, `actuate` (default true for rigid families; pass `actuate: true` on compliant families to add motor actuators), `speed`, `torqueLimitNm`, `arborId` + `axialOffsetMm` (compound gears), and family-specific fields in `spec` (including `monolithicPrint: true` for single-piece printable compliant flexures).",
       "details": {
-        "families_and_common_options": "Build a transmission or linkage into the scene from real standards, with its joints, couplings and drive set up: family 'gear' (one involute spur gear on a hinge), 'gear_pair' (two in mesh, the driven one coupled to the driver at -z1/z2), 'rack_pinion', 'gt2_belt' (two GT2 pulleys and the belt), 'leadscrew' (a T8 screw on a hinge and its brass nut on a slide, side by side in a fixed mount; the nut travels lead/2pi per radian and does not turn, so a carriage fixed to it slides; ends of travel are hard stops), 'cam_follower' (a profiled cam on a hinge and a roller follower on a slide, held to the cam by a spring; the cam pushes it through contact, so it rises and falls with the profile; metrics.followerPreloadN is the spring's push at the bottom and top of the stroke), 'four_bar' (Grashof-classified, the loop closed by a pin). ADDS TO THE SCENE AS IT IS: nothing already there is removed, except a body with the same id as one being built (so building again with the same idPrefix rebuilds it in place). \n\nCOMMON OPTIONS, every family: `origin` [x,y,z] METRES (the driver's hinge, the screw's middle, the four-bar's ground pivot; left out, a default spot above the floor, so give it when building more than one); `idPrefix` (ids made from it instead of random ones: gear_pair with idPrefix 's1' makes 'gear_s1' and 'gear_s1_2', joints '<id>_hinge', so later calls can name them); `actuate` (default true: the driver carries a velocity motor, actuator '<jointName>_actuator'; false leaves it undriven); `speed` (its target, rad/s, or m/s on a slide); `torqueLimitNm` (the most the motor puts out, N*m or N: it stalls past it). \n\nCOMPLIANT FLEXURE FAMILIES: 'compliant_gripper' (two opposing parallel-beam compliant jaws that pinch inward with minimal parasitic shift), 'parallel_flexure' (precision straight-line parallel-beam flexure stage), and 'cantilever_pawl' (compliant snap/ratchet cantilever pawl with ramp engagement). Each evaluates bending stiffness, stress/strain safety factor, parasitic shift, and forces for the chosen FDM filament. Pass `monolithicPrint: true` in `spec` to fuse the rigid bodies and flexure beams into a single printable monolithic body for STL/3MF export. Pass `actuate: true` to attach motor actuators (`ctrlValue` from `speed`, `forceLimit` from `torqueLimitNm`, default 10) to the compliant mechanism's hinge/slide joints.",
+        "families_and_common_options": "Build a transmission or linkage into the scene from real standards, with its joints, couplings and drive set up: family 'gear' (one involute spur gear on a hinge), 'gear_pair' (two in mesh, the driven one coupled to the driver at -z1/z2), 'rack_pinion', 'gt2_belt' (two GT2 pulleys and the belt), 'leadscrew' (a T8 screw on a hinge and its brass nut on a slide, side by side in a fixed mount; the nut travels lead/2pi per radian and does not turn, so a carriage fixed to it slides; ends of travel are hard stops), 'cam_follower' (a profiled cam on a hinge and a roller follower on a slide, held to the cam by a spring; the cam pushes it through contact, so it rises and falls with the profile; metrics.followerPreloadN is the spring's push at the bottom and top of the stroke), 'four_bar' (Grashof-classified, the loop closed by a pin). ADDS TO THE SCENE AS IT IS: nothing already there is removed, except a body with the same id as one being built (so building again with the same idPrefix rebuilds it in place). \n\nCOMMON OPTIONS, every family: `origin` [x,y,z] in mm (the driver's hinge, the screw's middle, the four-bar's ground pivot; left out, a default spot above the floor, so give it when building more than one); `idPrefix` (ids made from it instead of random ones: gear_pair with idPrefix 's1' makes 'gear_s1' and 'gear_s1_2', joints '<id>_hinge', so later calls can name them); `actuate` (default true: the driver carries a velocity motor, actuator '<jointName>_actuator'; false leaves it undriven); `speed` (its target, rad/s, or m/s on a slide); `torqueLimitNm` (the most the motor puts out, N*m or N: it stalls past it). \n\nCOMPLIANT FLEXURE FAMILIES: 'compliant_gripper' (two opposing parallel-beam compliant jaws that pinch inward with minimal parasitic shift), 'parallel_flexure' (precision straight-line parallel-beam flexure stage), and 'cantilever_pawl' (compliant snap/ratchet cantilever pawl with ramp engagement). Each evaluates bending stiffness, stress/strain safety factor, parasitic shift, and forces for the chosen FDM filament. Pass `monolithicPrint: true` in `spec` to fuse the rigid bodies and flexure beams into a single printable monolithic body for STL/3MF export. Pass `actuate: true` to attach motor actuators (`ctrlValue` from `speed`, `forceLimit` from `torqueLimitNm`, default 10) to the compliant mechanism's hinge/slide joints.",
         "compound_gears": "COMPOUND GEARS: `arborId` (an existing hinged body) with `axialOffsetMm` (along that body's own +Z) puts family 'gear', or gear_pair's DRIVER, onto that body, which then carries both gears on its one hinge; a pair's driven gear is placed beside it in the arbor's frame (`meshAngleDeg` says which way) and coupled to the arbor. A multi-stage train is a gear_pair, then a gear_pair onto the first pair's driven gear, and so on; each stage is coupled explicitly, so no stage is ever proximity-coupled to another across a fold. The reply's `arborId` names it. ",
         "family_specs_and_reply": "FAMILY FIELDS go in `spec` (sent at the top level): gear: moduleMm, teeth, pressureAngleDeg, thicknessMm, backlashMm, profileShift, boreKind ('none'|'round'|'d_shaft'|'hex'|'bearing_608'), boreDiameterMm. gear_pair: driver and driven (each a gear's fields), or moduleMm, driverTeeth, drivenTeeth; meshAngleDeg. rack_pinion: pinion (gear fields) and rack ({moduleMm, teeth, thicknessMm, baseHeightMm}), or moduleMm, pinionTeeth, rackTeeth. gt2_belt: driverTeeth, drivenTeeth, centerDistanceMm, beltWidthMm, boreDiameterMm. leadscrew: lengthMm (at least 40), leadMm (any value from 1 mm per turn up; 2, 4 and 8 are the stock T8 leads), pitchMm (at least 1), diameterMm (at least 4). cam_follower: kind ('eccentric'|'snail'|'heart'|'harmonic'), baseRadiusMm, liftMm, thicknessMm. four_bar: groundMm, crankMm, couplerMm, rockerMm, crankAngleDeg, linkWidthMm, thicknessMm, pinDiameterMm. compliant_gripper: filament ('pla'|'petg'|'abs'|'asa'|'tpu'), jawOpeningMm, jawLengthMm, jawThicknessMm, beamThicknessMm (or thicknessMm), beamLengthMm (or lengthMm), beamWidthMm (or widthMm), beamsPerJaw, beamSpacingMm, strokeMm, monolithicPrint (bool). parallel_flexure: filament, thicknessMm, lengthMm, widthMm, numBeams, beamSpacingMm, deflectionMm, stageDepthMm, monolithicPrint (bool). cantilever_pawl: filament, thicknessMm, lengthMm, widthMm, deflectionMm, rampAngleDeg, frictionCoeff, catchHeightMm, monolithicPrint (bool). \n\nThe parts COLLIDE with the floor and other bodies (a four-bar's foot can touch the ground), but not with what they are coupled or pinned to. Reply: family, addedIds (every body added, children included), arborId when one was built onto, and metrics (centre distance, ratio, belt length, travel, Grashof class, as the family has them). A figure the builder could not make as asked (a lead under 1 mm, a gear under 6 teeth) is changed to the nearest it makes, and listed in adjusted: [{ field, requested, used }] with a warning each: work the mechanism out from `used`. ok is false, with error, when the scene then fails to compile."
       }
@@ -161,7 +161,7 @@
       "summary": "What a body does when it is hit hard: come apart, take a dent, or neither.\n\nThresholds are in newton-seconds \u2014 IMPULSE, i.e. momentum \u2014 not force. Contact force in a hard solver is a spike whose height depends on the timestep as much as on the collision, so a force threshold changes meaning when the timestep does. Momentum does not: 0.2 kg arriving at 5 m/s and stopping dead is 1 N*s whatever the solver was doing.\n\nSet `shatter_impulse_ns` (Voronoi fracture into `shatter_pieces` 2..24, `shatter_pattern`, `shatter_spread`, `shatter_seed`, `shatter_depth` 0..2) and/or `dent_yield_ns` (`dent_depth_per_ns`, `dent_radius`, `dent_max_depth`, `pierce_impulse_ns`, `deform_collision`, `geom_name`). Clear with `clear_shatter: true`, `clear_dent: true`, or `clear_pierce: true`. Damage is transient (reset restores the body; inspect with physics_get_breaks).",
       "details": {
         "shattering": "SHATTERING. `shatter_impulse_ns` is the blow that breaks the body up; `clear_shatter: true` clears it. The pieces are Voronoi cells of the body itself, cut out of its real shape (not its convex hull), so a chair breaks into pieces of seat, leg and back with nothing in the air between the legs. Together they weigh what it weighed and start where it was, each carrying the velocity of the part of the body it used to be. A piece of a concave body collides as its own convex hull. physics_run_headless shatters and dents too, at the same blow and into the same pieces as the live run; its reply lists them in `shattered` and `dented`. `shatter_pieces` is 2..24 (default 8), `shatter_pattern` is 'radial' (small pieces crowded around the impact, the default) or 'uniform', `shatter_spread` adds outward speed in m/s, and `shatter_seed` fixes which pieces so a scene breaks the same way twice. `shatter_depth` (0 by default, 2 at most) lets the PIECES break again when they land: each shard inherits a threshold scaled to its own share of the body, because a chip held to the whole body's threshold can hardly ever be hit hard enough and reads as armour plating. Pieces of pieces come apart into at most four, and those chips do not collide with EACH OTHER (they still land on and hit everything else), which is what keeps a cascade running in real time. The world holds at most 60 shards at once: a break that would go over cuts fewer pieces, or does not happen. The body must be able to move: something bolted to the scenery cannot be hit hard enough to matter.",
-        "denting_and_piercing": "DENTING. `dent_yield_ns` is the blow that leaves a permanent crater; `clear_dent: true` clears it. `dent_depth_per_ns` is metres of depth per newton-second over the yield, `dent_radius` the crater's radius in metres, `dent_max_depth` a hard cap. A dent is a displacement of vertices, so a PRIMITIVE has nothing to push in \u2014 a box is six numbers the solver evaluates, not eight corners. Setting a yield on one CONVERTS it to the mesh it already looked like, and the reply says so with `convertedToMesh`. Name the surface with `geom_name` if the body has several. A plane cannot be dented at all; it is infinite in the solver. A plate given a yield is unmarked by anything under it and cratered by anything over, which is the point: the same plate, two blows, two outcomes.\n\n`pierce_impulse_ns` is a second, higher limit past which the surface is HOLED rather than dented (`clear_pierce: true` clears it) \u2014 the material under the striker is removed. Keep it well clear of the yield, or there is no range in which the thing behaves like a sheet. The crater's width and shape come from the STRIKER (a flat-ended slug leaves a flat-bottomed pit its own width, a ball a spherical cap) and grow wider as well as deeper with the blow, so the depth rate should be set so that typical impulses land well under `dent_max_depth` \u2014 a rate that reaches the cap just past the yield makes every blow leave an identical mark and mass stop mattering.",
+        "denting_and_piercing": "DENTING. `dent_yield_ns` is the blow that leaves a permanent crater; `clear_dent: true` clears it. `dent_depth_per_ns` is millimetres of depth per newton-second over the yield, `dent_radius` the crater's radius in millimetres, `dent_max_depth` a hard cap. A dent is a displacement of vertices, so a PRIMITIVE has nothing to push in \u2014 a box is six numbers the solver evaluates, not eight corners. Setting a yield on one CONVERTS it to the mesh it already looked like, and the reply says so with `convertedToMesh`. Name the surface with `geom_name` if the body has several. A plane cannot be dented at all; it is infinite in the solver. A plate given a yield is unmarked by anything under it and cratered by anything over, which is the point: the same plate, two blows, two outcomes.\n\n`pierce_impulse_ns` is a second, higher limit past which the surface is HOLED rather than dented (`clear_pierce: true` clears it) \u2014 the material under the striker is removed. Keep it well clear of the yield, or there is no range in which the thing behaves like a sheet. The crater's width and shape come from the STRIKER (a flat-ended slug leaves a flat-bottomed pit its own width, a ball a spherical cap) and grow wider as well as deeper with the blow, so the depth rate should be set so that typical impulses land well under `dent_max_depth` \u2014 a rate that reaches the cap just past the yield makes every blow leave an identical mark and mass stop mattering.",
         "deform_collision_and_transience": "`deform_collision` makes the damage REAL to the solver instead of only visible: things fall through the holes, and an edge worn away stops holding what it used to. It is off by default because it is genuinely expensive \u2014 damage reaches MuJoCo by rebuilding the model, and the surface must also be broken into convex pieces each time, since MuJoCo collides a mesh as its convex hull and a hull fills every crater and every hole straight back in. Expect a hitch per blow. Without it:\n\nDENTS AND HOLES ARE COSMETIC. The contact solver keeps using the undented shape, because feeding a deformed mesh back to it means rebuilding the model and that cannot happen at the rate blows arrive.\n\nAll of it is TRANSIENT, like a broken weld: the scene graph still holds the whole body, so physics_get_scene, exports and share links are unchanged, and physics_reset makes it whole and unmarked again. physics_get_breaks reports what has actually come apart or been dented."
       }
     },
@@ -191,9 +191,9 @@
       }
     },
     "physics_set_reference_image": {
-      "summary": "Pin a picture in the viewport to model from: a photo of the thing being copied, a drawing, a sketch. It stands in the plane of a drawing view and shows in the viewport and in physics_get_screenshot, so you can line the model up against it and compare the two in one frame. It is only drawn: it takes no part in the physics, any export, the DFM checks or selection. It is saved, shared and undone with the scene.\n\nTo add one, pass `path`, an image file on this machine (PNG, JPEG, WebP, GIF or BMP), read by the server like physics_import_stl's path. It is stored cut down to 1600 px on its long side. To change one, pass the `imageId` an earlier call returned (as `id`), with only the fields to change. `remove: true` with an `imageId` takes that one off; `clear: true` takes them all off.\n\n`plane` is 'front' (XZ facing -Y, default), 'side' (YZ facing +X), or 'top' (XY facing +Z). `center` is [x,y,z] in world metres; `width` or `height` in metres sets scale; `name` labels the picture; `opacity` 0..1 (default 0.5); `overlay` default true.",
+      "summary": "Pin a picture in the viewport to model from: a photo of the thing being copied, a drawing, a sketch. It stands in the plane of a drawing view and shows in the viewport and in physics_get_screenshot, so you can line the model up against it and compare the two in one frame. It is only drawn: it takes no part in the physics, any export, the DFM checks or selection. It is saved, shared and undone with the scene.\n\nTo add one, pass `path`, an image file on this machine (PNG, JPEG, WebP, GIF or BMP), read by the server like physics_import_stl's path. It is stored cut down to 1600 px on its long side. To change one, pass the `imageId` an earlier call returned (as `id`), with only the fields to change. `remove: true` with an `imageId` takes that one off; `clear: true` takes them all off.\n\n`plane` is 'front' (XZ facing -Y, default), 'side' (YZ facing +X), or 'top' (XY facing +Z). `center` is [x,y,z] in world millimetres; `width` or `height` in millimetres sets scale; `name` labels the picture; `opacity` 0..1 (default 0.5); `overlay` default true.",
       "details": {
-        "planes_and_scaling": "plane is 'front' (the XZ plane, facing -Y: what physics_set_camera's 'front' preset looks at; the default), 'side' (YZ, facing +X: the 'side' preset) or 'top' (XY, facing up: 'topDown'). The picture reads the right way round from that view. center is the middle of the picture, [x, y, z] in world metres. width is its width in metres; give height instead to size it by its height, and the other follows from the picture's own proportions. With neither, a new picture comes in as wide as the scene's contents and centred on them, standing on the floor (lying on it for 'top').\n\nTO SCALE A PHOTO TO A MODEL, measure in pixels: if a part D mm across spans p pixels of an image W pixels wide, the whole picture is width = W / p x D mm, and its center sits where that part's middle is, offset by the part's distance from the image's middle at the same scale. opacity is 0..1 (default 0.5). overlay (default true) draws the picture over the model so it can be traced; false lets the model hide it. hidden: true keeps it without drawing it.\n\nReturns the picture's id, plane, center, widthMm, heightMm, opacity and overlay, and `referenceImages`: every picture in the scene. physics_get_scene_summary lists them too."
+        "planes_and_scaling": "plane is 'front' (the XZ plane, facing -Y: what physics_set_camera's 'front' preset looks at; the default), 'side' (YZ, facing +X: the 'side' preset) or 'top' (XY, facing up: 'topDown'). The picture reads the right way round from that view. center is the middle of the picture, [x, y, z] in world millimetres. width is its width in millimetres; give height instead to size it by its height, and the other follows from the picture's own proportions. With neither, a new picture comes in as wide as the scene's contents and centred on them, standing on the floor (lying on it for 'top').\n\nTO SCALE A PHOTO TO A MODEL, measure in pixels: if a part D mm across spans p pixels of an image W pixels wide, the whole picture is width = W / p x D mm, and its center sits where that part's middle is, offset by the part's distance from the image's middle at the same scale. opacity is 0..1 (default 0.5). overlay (default true) draws the picture over the model so it can be traced; false lets the model hide it. hidden: true keeps it without drawing it.\n\nReturns the picture's id, plane, center, widthMm, heightMm, opacity and overlay, and `referenceImages`: every picture in the scene. physics_get_scene_summary lists them too."
       }
     },
     "physics_split_for_print": {
@@ -272,9 +272,9 @@
     "physics_get_lattice": "Read a lattice body back: every face, as the corners it is made of, in millimetres in the cage's frame (see physics_create_lattice; `cageOriginMm` converts to the body frame joints use).\n\nFaces come back as coordinates rather than as indices into a vertex list, so a face from this reply can be handed straight to physics_lattice_extrude or physics_lattice_delete_faces. Each face also reports which way it faces ('+z', '-x', ...), which tells an outward face from one drawn from the wrong side.\n\nAlso returns the counts, bounds and size in millimetres, `subdiv`, `thicknessMm`, `cageWatertight`, and `watertight` (reflecting the thickened mesh when `thicknessMm > 0`). Call it before every edit that names an existing face: a corner that is 0.05 mm out is not that corner, and the edit will be refused.",
     "physics_get_note_cards": "Return the current array of note card overlays. Each card has { id, markdown, minimized, x, y }.",
     "physics_get_object": {
-      "summary": "Return a single object by ID from the physics scene graph with large mesh arrays stripped. CONVEX PIECES ARE COUNTED, NOT LISTED: a body that collides as convex pieces carries `collidesAs` ('N convex pieces') and `colliderGeoms` (the count), a split part's exact pin and socket colliders `exactColliders` { pins, sockets }, and a boolean's generated `csgScad` is left out; pass full: true for every piece and the SCAD. Every body, nested ones included, carries `worldPos` (world frame, m) and `worldPosSource`: 'simulation' (latest frame) or 'authored' (its parents' poses composed).\n\nEVERY MESH GEOM IS CHECKED: vertCount, faceCount, bbox, `watertight` (as a slicer reads it), and when not: `boundaryEdges`, `nonManifoldEdges`, `degenerateTriangles`, `windingInverted`. A closed mesh that passes through itself carries `weighedByHull: true` and a note (weighed by its convex hull until fixed). A mesh that is not watertight draws fine and cannot be printed, cast or machined.\n\nACOUSTICS: a body with a deformMaterial or acoustic spec carries `acoustics` {fundamentalHz, note, cents, overtoneRatio, regime, material, and soundbox / string / wind / membrane / resonatorTube / nonlinearPlate}; a cloth body (`cloth`) carries `acoustics` {role: 'cloth_aero', material, arealDensityKgM2, snapCenterHz, rustleFreqHz}.\n\nMESH PAGES: pass geom (and offset, limit) for that geom's triangles, a page at a time, in world metres.",
+      "summary": "Return a single object by ID from the physics scene graph with large mesh arrays stripped. CONVEX PIECES ARE COUNTED, NOT LISTED: a body that collides as convex pieces carries `collidesAs` ('N convex pieces') and `colliderGeoms` (the count), a split part's exact pin and socket colliders `exactColliders` { pins, sockets }, and a boolean's generated `csgScad` is left out; pass full: true for every piece and the SCAD. Every body, nested ones included, carries `worldPos` (world frame, mm) and `worldPosSource`: 'simulation' (latest frame) or 'authored' (its parents' poses composed).\n\nEVERY MESH GEOM IS CHECKED: vertCount, faceCount, bbox, `watertight` (as a slicer reads it), and when not: `boundaryEdges`, `nonManifoldEdges`, `degenerateTriangles`, `windingInverted`. A closed mesh that passes through itself carries `weighedByHull: true` and a note (weighed by its convex hull until fixed). A mesh that is not watertight draws fine and cannot be printed, cast or machined.\n\nACOUSTICS: a body with a deformMaterial or acoustic spec carries `acoustics` {fundamentalHz, note, cents, overtoneRatio, regime, material, and soundbox / string / wind / membrane / resonatorTube / nonlinearPlate}; a cloth body (`cloth`) carries `acoustics` {role: 'cloth_aero', material, arealDensityKgM2, snapCenterHz, rustleFreqHz}.\n\nMESH PAGES: pass geom (and offset, limit) for that geom's triangles, a page at a time, in world millimetres.",
       "details": {
-        "mesh_pages": "geom names one of the body's geoms as drawn (a body with holes gives its evaluated solid); with a single geom it may be left out, and offset or limit alone ask for its pages. The reply adds meshPage {geom, triangleCount, offset, triangles, nextOffset}: triangles holds up to limit rows (default 2000, at most 20000) from offset, each [ax, ay, az, bx, by, bz, cx, cy, cz] in world metres to the micron, wound outward, the body's and its parents' poses applied; nextOffset is where the next page starts, null on the last. This is how to read the surface of a body too big for physics_get_scene: a scanned or sculpted master of a few hundred thousand faces is past what the MCP link carries in one reply.",
+        "mesh_pages": "geom names one of the body's geoms as drawn (a body with holes gives its evaluated solid); with a single geom it may be left out, and offset or limit alone ask for its pages. The reply adds meshPage {geom, triangleCount, offset, triangles, nextOffset}: triangles holds up to limit rows (default 2000, at most 20000) from offset, each [ax, ay, az, bx, by, bz, cx, cy, cz] in world millimetres to the micron, wound outward, the body's and its parents' poses applied; nextOffset is where the next page starts, null on the last. This is how to read the surface of a body too big for physics_get_scene: a scanned or sculpted master of a few hundred thousand faces is past what the MCP link carries in one reply.",
         "acoustics": "A body with a `deformMaterial` or any acoustic field (acousticString, windInstrument, acousticMembrane, resonatorTube, nonlinearPlate, acousticBow) carries `acoustics`, solved by the same code the audio engine plays: fundamentalHz, note ('A4'), cents (off that note), overtoneRatio (2nd partial / 1st), regime ('bar'|'arched_bar'|'tube'|'plate'|'block'), material (label). Then, as the body has them: `soundbox` {cavityVolumeLitres, helmholtzHz (null with no port), topPlateHz, portCount} for a hollow body; `string` {fundamentalHz, stressRatio (1 = breaking), lengthM, warnings, bridgeCoupling (0..1, only when coupled to a soundbox)}; `wind` {boreShape, lengthM, resonantModesHz (first 4), muteFactor, breachFactor}, whose fundamentalHz is the pitch it locks to at the playing breath; `membrane` {fundamentalHz, overtoneRatio, warnings}; `resonatorTube` {fundamentalHz, endCondition}; `nonlinearPlate: true` when the body behaves as a von Karman plate. A cloth body (`cloth`) carries `{ role: 'cloth_aero', material, arealDensityKgM2, snapCenterHz, rustleFreqHz }` describing its trailing-edge whip-snap spectral peak and weave-strain rustle shelf. Numbers are rounded. A body no solver can read has no `acoustics`. Fields and tuning: physics_get_schema section 'nodeFields.acoustics'.",
         "summaries": "`isCurve` bodies summarize generated boxes as `curve: { segments, controlPoints, widthMm, thicknessMm, closed, bankDeg }` + `geomCount` (pass `full: true` for all segment geoms); `cloth` bodies include `clothSummary` (`pieceCount`, `pieces`, `pieceDetails` [{name, material, rgba, flatMm [w,h], strain95}], `draftResolved` (a garment's draft with every setting its kind fills in, mm), `vertCount`, `triCount`, `bboxMm`); `bodyForm` bodies include `landmarksMm` (`crownZ`, `hpsZ`, `shoulderZ`, `bustZ`, `waistZ`, `hipZ`, `crotchZ`, `kneeZ`, `ankleZ`) and `bodyFormAsBuilt` (every measurement, unset ones filled, mm; `bodyForm` stays as set, mm)."
       }
@@ -290,8 +290,8 @@
       }
     },
     "physics_get_schema": "Return this app's reference doc, one section or subtopic at a time. Called bare it returns `overview`, `workflow`, `coreGotchas` (the must-know scene rules), `sections` (sizes in chars), and `subsections` (available dot-paths). Pass `section='<name>'` for a top-level section (`gotchas`, `nodeFields`, `geomFields`, `geomSizes`, `jointFields`, `openScadNotes`, `meshNotes`, `tips`, `examples`, `machining`, `sculpting`, `lattice`, `buoyancy`, `cloth`), or a dotted path like `section='gotchas.collision'`, `section='nodeFields.features'`, `section='nodeFields.acoustics'`, `section='cloth.garmentKinds'`, or `section='tools.physics_cut.hardware'` (pass `'<name>.all'` for a whole multi-part section, or `section='all'` for everything, in pages of about 20 KB with every tool's detail sections included: 'all' is page 1 and each page's `next` names the following one, 'all:2' and on).",
-    "physics_get_screenshot": "Capture the current rendered 3D viewport frame as a PNG image (camera angle, colors, lighting, view modes). Use `physics_set_camera` to frame first and `physics_get_camera` to inspect the current view. Rendered on request, so paused or idle viewports work. Optional `scale` (0.25..1.0, default 1.0) renders at reduced resolution (e.g. 0.5 for fast previews under SwiftShader / complex scenes).\n\nVIEW MODES. EDGES is ON BY DEFAULT: a 1 px ink line along edges sharper than 20-30 degrees. On fine detail (text, patterns, sculpted creases, small holes, threads) these appear as short dark specks \u2014 not holes or defects (verify numerically with `watertight` in `physics_get_object`). Per-frame overrides: `show_edges: false` hides ink lines; `wireframe: true|false` toggles triangle wireframe; `show_colliders: true` outlines convex collision pieces and proxy geoms; `clean: true` hides editor overlays (gizmos, dimension arrows, handles, selection tint/outline) without changing selection; `render: true` switches to ray-traced Render mode (WebGL path tracer) and waits for `render_samples` (1..512, default 16) before capturing.",
-    "physics_get_sculpt": "Return a sculpt body's base (for any other mesh body, the name of the geom the brushes work on), whether it has been edited, and its mesh statistics: vertex and face counts, bounds and size in metres, and watertightness. Cheap. Call it between strokes to see the shape growing rather than pulling the whole scene graph, which carries every vertex.",
+    "physics_get_screenshot": "Capture the current rendered 3D viewport frame as a PNG image (camera angle, colors, lighting, view modes). Use `physics_set_camera` to frame first and `physics_get_camera` to inspect the current view. Rendered on request, so paused or idle viewports work. Optional `scale` (0.25..1.0, default 1.0) renders at reduced resolution (e.g. 0.5 for fast previews under SwiftShader / complex scenes).\n\nVIEW MODES. EDGES is ON BY DEFAULT: a 1 px ink line along edges sharper than 20-30 degrees. On fine detail (text, patterns, sculpted creases, small holes, threads) these appear as short dark specks \u2014 not holes or defects (verify numerically with `watertight` in `physics_get_object`). Per-frame overrides: `show_edges: false` hides ink lines; `wireframe: true|false` toggles triangle wireframe; `show_colliders: true` outlines convex collision pieces and proxy geoms; `clean: true` hides editor overlays (gizmos, dimension arrows, handles, selection tint/outline) without changing selection; `render: true` switches to ray-traced Render mode (WebGL path tracer) and waits for `render_samples` (1..512, default 64) before capturing.",
+    "physics_get_sculpt": "Return a sculpt body's base (for any other mesh body, the name of the geom the brushes work on), whether it has been edited, and its mesh statistics: vertex and face counts, bounds and size in millimetres, and watertightness. Cheap. Call it between strokes to see the shape growing rather than pulling the whole scene graph, which carries every vertex.",
     "physics_get_state": {
       "summary": "Return full Physics Sim state: `sceneGraph` (meshes stripped unless `include_meshes: true`), `isPlaying`, `isLoaded`, `gravityZ`, `windX`, `windY`, `floorFriction`, `floorBounce`, `density`, `soundEnabled`, `reverbEnabled`, `lastCompileError`, and `worker` (live build/frame health, `realtimeFactor`, `clothWarnings`, and `scriptProblems` listing compile/runtime errors in control scripts).",
       "details": {
@@ -304,7 +304,7 @@
         "joint_fields": "Hinge/slide: numbers; free: pos [x,y,z,qw,qx,qy,qz], vel [vx,vy,vz,wx,wy,wz]; ball: pos [qw,qx,qy,qz], vel [wx,wy,wz]; angular rates of free/ball joints in the body frame. A hinge/slide with an actuator adds ctrl, its control value, and actuatorForce, the actuators' force on the joint in N or N*m (MuJoCo's qfrc_actuator); qfrc_applied shows only api.applyJointForce, never an actuator's effort; a torque-limited velocity motor, which drives its joint through a slip clutch from a hidden driver, reports the driver's ctrl and actuatorForce (the motor's effort) and adds clutchTorque, what the clutch puts on the joint: the effort while it holds, forceLimit while it slips."
       }
     },
-    "physics_import_stl": "Import a binary or ASCII STL file into the 3D physics simulation. Parses sub-components to infer array spacing and customizer UI parameters (`importMode='scad_parametric'`), raw OpenSCAD polyhedron (`'scad_raw'`), raw 3D mesh (`'mesh'`), or primitive shape approximation (`'primitive'`). Pass path to import an STL file from disk (a Windows path works from WSL); stlData takes the file inline instead and only suits small files. For a big mesh (a sculpt or a scan, tens of thousands of triangles and up) use importMode='mesh': the OpenSCAD modes turn every triangle into script. A part over 200,000 triangles always comes in as a mesh, whatever importMode asked for (the reply's warnings say so): every triangle is drawn, measured and exported, and it collides as a simplified copy of about 50,000 triangles (colliderFaceCount), because the full mesh would take most of the physics engine's 2 GB memory and the first rebuild or physics_run_headless would run out. Import it dynamic (the default): a static one keeps its full mesh in the physics model. The mesh is recentred on import (footprint centre at the body origin, underside at z = 0), so pos places that point; given no pos, the part stands on the floor at the origin, stepped along +X past bodies already there (reply posM). replace_id: an existing body takes the file's shape in its place, keeping its id, name, pose, joints, children and colour, so a design changed outside Mesh is updated without deleting anything.",
+    "physics_import_stl": "Import a binary or ASCII STL file into the 3D physics simulation. Parses sub-components to infer array spacing and customizer UI parameters (`importMode='scad_parametric'`), raw OpenSCAD polyhedron (`'scad_raw'`), raw 3D mesh (`'mesh'`), or primitive shape approximation (`'primitive'`). Pass path to import an STL file from disk (a Windows path works from WSL); stlData takes the file inline instead and only suits small files. For a big mesh (a sculpt or a scan, tens of thousands of triangles and up) use importMode='mesh': the OpenSCAD modes turn every triangle into script. A part over 200,000 triangles always comes in as a mesh, whatever importMode asked for (the reply's warnings say so): every triangle is drawn, measured and exported, and it collides as a simplified copy of about 50,000 triangles (colliderFaceCount), because the full mesh would take most of the physics engine's 2 GB memory and the first rebuild or physics_run_headless would run out. Import it dynamic (the default): a static one keeps its full mesh in the physics model. The mesh is recentred on import (footprint centre at the body origin, underside at z = 0), so pos places that point; given no pos, the part stands on the floor at the origin, stepped along +X past bodies already there (reply posMm). replace_id: an existing body takes the file's shape in its place, keeping its id, name, pose, joints, children and colour, so a design changed outside Mesh is updated without deleting anything.",
     "physics_import_profile": "Make a flat part from an outline: an SVG, or a part's outline traced from a picture (a photo of it on paper, a logo, a scan). Give exactly one of `svg` (the drawing's text), `imageData` (data URL or base64), or `path` (an .svg or image file on this machine). `name` names the body; `pos` places it (mm).\n\nThe body is OpenSCAD with `thickness = N;` (mm) on its second line, the outline linear_extruded, so thickness is a slider in the editor. It lies flat, centred on `pos` or the origin. To cut it into a part, overlap them and call physics_combine { id: <part>, withIds: [<nodeId>], op: 'difference' }.\n\nSVG: fills keep their fill rule; white fills cut out of the rest. A stroked path is a cut line (laser files), filled white or not, nested even-odd: a circle in a rectangle is a hole. Ends that nearly meet close, and segments meeting end to end join. Hidden layers, clip paths and text are left out (convert text to paths). Size is the drawing's own unless `widthMm` or `heightMm` rescales it.\n\nPicture: what touches the border is background, so a dark part on white or a light one on a dark bench trace unasked, and a part on a sheet of paper is traced inside the sheet. A transparent PNG traces by alpha unless `subject` is set. `subject` 'dark'|'light' says which tone is the part; `threshold` 0-1 overrides the automatic split; `detail` 'fine'|'normal'|'coarse'. Give the part's real `widthMm` or `heightMm` (else 100 mm wide); it covers everything traced, so crop out rulers. Specks under 1% of the picture's width are dropped (0.3% for holes).\n\n`thicknessMm` default 3. Reply: widthMm, heightMm, shapes, holes, pointCount, notes; for a picture the threshold and which tone was the part.",
     "physics_lattice_bevel": "Cut the corners off a face, turning an n-gon into a 2n-gon. `amountMm` is how far back along each edge the cut goes. Returns `corners` in millimetres for the new face so you can chain `physics_lattice_extrude` directly without a separate `physics_get_lattice` call.\n\nUse it to make a round face: smoothing a four-cornered cage gives a rounded square, not a circle. Bevel a square into an octagon and smooth that; extrude the octagon first for a cylinder. Bevel again for sixteen corners if the part is big enough to show it. For most round faces physics_lattice_circle is simpler.\n\nOnly for a face whose corners belong to no other face, such as a lone plate before it is extruded. Its edges must run along an axis or at 45 degrees, and the cut must be under half of every edge.",
     "physics_lattice_bevel_edges": "Chamfer or round EDGES OF THE SOLID, stitching the faces back on either side. `edges` is a list of edges, each a pair of corners [[x,y,z],[x,y,z]] in millimetres, or three corners and up for a whole face's border, so \"chamfer that rim\" is one call. `radiusMm` is how far back the cut goes; `mode` is 'chamfer' (default) or 'fillet'; `loop: true` grows a single edge to its whole ring first; `mirror` cuts the reflection too.\n\nUse this for edges of a solid, not physics_lattice_bevel. That one cuts the corners off a single FACE whose corners belong to nothing else. This one pulls BOTH faces back from the edge and stitches the gap.\n\nChamfer and fillet are the same cut and differ only under smoothing: a chamfer's strip is held sharp so it stays a flat chamfer; a fillet's is left soft so physics_lattice_smooth rounds it to an arc of about the radius you asked for. A fillet with smoothing at 0 looks like a chamfer.\n\nPass every edge you want cut in ONE call. A bevel has to see its neighbours to get the corner where two of them meet right, and calling it once per edge cuts the second from a shape the first already moved. Each edge needs exactly two faces on it, must run along an axis or at 45 degrees, and the cut must leave room on the edges either side (half of each where both ends are being cut). A radius that will not fit is refused and changes nothing.",
@@ -358,14 +358,14 @@
     "physics_measure": {
       "summary": "Measure a distance between two points, or the angle at a corner between three. `start` and `end` are points [x,y,z] in MILLIMETRES in the world frame (the same frame physics_get_objects reports); `corner` turns it into an angle measured at that point; `withinMm` is how far it may snap (default 3); `snap: false` measures exactly the points given.\n\nSnaps to box corners, cylinder axes/ends, mesh vertices, or hole/circle centres on the evaluated scene (`movedByMm` reports the snap distance).Or pass `body` (and optional `axis` 'x'|'y'|'z') instead of `start`/`end` to measure a body's tilt (`fromVerticalDeg`, `fromHorizontalDeg`, `headingDeg`).",
       "details": {
-        "snapping_and_drawn_scene": "Each end snaps to the nearest feature: a box's analytic corners, a cylinder's axis and end centres, a mesh vertex, or THE CENTRE OF ANY CIRCLE the neighbouring vertices lie on. That last one makes hole-centre-to-hole-centre measurable on a boolean result, where the document no longer holds the cylinder that cut the hole.\n\nIt measures the DRAWN scene, not the document: transforms applied, booleans evaluated, lattice cages smoothed, walled and recentred. Every reply says what each end landed on and how far it had to move (`movedByMm`). If `movedByMm` is large, you aimed at the wrong thing. Distances come back in millimetres and metres, with the per-axis parts in `deltaMm`.",
+        "snapping_and_drawn_scene": "Each end snaps to the nearest feature: a box's analytic corners, a cylinder's axis and end centres, a mesh vertex, or THE CENTRE OF ANY CIRCLE the neighbouring vertices lie on. That last one makes hole-centre-to-hole-centre measurable on a boolean result, where the document no longer holds the cylinder that cut the hole.\n\nIt measures the DRAWN scene, not the document: transforms applied, booleans evaluated, lattice cages smoothed, walled and recentred. Every reply says what each end landed on and how far it had to move (`movedByMm`). If `movedByMm` is large, you aimed at the wrong thing. Distances and points come back in millimetres, with the per-axis parts in `deltaMm`.",
         "orientation_mode": "ORIENTATION: pass `body` (id or name) instead of start/end to ask which way a body points \u2014 \"how far is the phone leaning\". `axis` picks one of the body's own axes, 'x', 'y' or 'z' (default z). Returns fromVerticalDeg (angle between that axis and world up), fromHorizontalDeg, headingDeg (direction of its horizontal part, from +X towards +Y, null when vertical), axisWorld and quat. Read from the simulation's latest frame when it has run (source 'simulation', atTime), else from the body as authored (source 'authored'). physics_run_headless reports every body's final tilt in `final` without a separate call."
       }
     },
     "physics_section": "Cut the parts with a plane square to a world axis and return the cut as numbers: what a screenshot cannot show (a wall's thickness inside, a join that necks down, a pocket that stops short). `axis` 'x'|'y'|'z' (default 'z'), `at_mm` the plane's position along it in scene mm (default half way through the parts; spanMm in the reply gives their extent), `body_id` (comma-separated; default every design body, excluding simulations, pour tooling, and bought-in hardware whether seated or welded \u2014 pass explicit `body_id` to slice a simulation, pour box, or hardware part directly). Reply: axes (the world axes the plane's [u, v] are), spanMm, totalAreaMm2, and per piece areaMm2, boundsMm {u, v}, holes, thickestMm (twice the largest circle that fits), neckMm (where it pinches: the narrowest neck that, shrunk, parts it in two; absent when nothing does) and loops (outer outline then holes, [u, v] mm, simplified to toleranceMm). The editor's drawing views draw the same cut (Dims > Section).",
-    "physics_paint": "Brush colour onto part of a geom's surface (markings, pips, stripes, eyes). Visual only: adds no geoms, collisions, or mass. UNITS: `at` is [x,y,z] or a list of them in the GEOM'S OWN frame in METRES (or pass `atMm` in mm) \u2014 unlike `physics_apply_pattern`/`physics_cut`/`physics_knife` which take `at` in mm. `radius` is brush radius in METRES (default 0.008; or pass `radiusMm` in mm). All points in one call form one stroke; pass `line: true` to connect points into a continuous stripe. `symmetry`: 'x' | 'y' | 'z' mirrors dabs/lines across that plane through the geom's origin. `rgba` is [r,g,b] (0..1) and is optional when `erase: true`; `flow` (0..1, default 1) sets src-over opacity per dab (overwrites existing paint at `flow=1`); `hardness` (0..1, default 0.5) sets edge crispness; `erase: true` removes paint. Works on box, sphere, ellipsoid, cylinder, capsule, and mesh; painted meshes preserve paint across `physics_apply_pattern` and `physics_repair_mesh`. Returns `verticesPainted` (exact count of vertices whose colour/alpha changed) top-level and per stroke in `results`. Batch `strokes: [...]` reports per-stroke `results` (`ok: false` if a stroke misses). Fails if no vertex lies within `radius` (usually world space passed instead of geom-local mm).",
+    "physics_paint": "Brush colour onto part of a geom's surface (markings, pips, stripes, eyes). Visual only: adds no geoms, collisions, or mass. UNITS: `at` is [x,y,z] or a list of them in the GEOM'S OWN frame in mm (`atMm` alias), as for `physics_apply_pattern`/`physics_cut`/`physics_knife`. `radius` is brush radius in mm (default 8; `radiusMm` alias). All points in one call form one stroke; pass `line: true` to connect points into a continuous stripe. `symmetry`: 'x' | 'y' | 'z' mirrors dabs/lines across that plane through the geom's origin. `rgba` is [r,g,b] (0..1) and is optional when `erase: true`; `flow` (0..1, default 1) sets src-over opacity per dab (overwrites existing paint at `flow=1`); `hardness` (0..1, default 0.5) sets edge crispness; `erase: true` removes paint. Works on box, sphere, ellipsoid, cylinder, capsule, and mesh; painted meshes preserve paint across `physics_apply_pattern` and `physics_repair_mesh`. Returns `verticesPainted` (exact count of vertices whose colour/alpha changed) top-level and per stroke in `results`. Batch `strokes: [...]` reports per-stroke `results` (`ok: false` if a stroke misses). Fails if no vertex lies within `radius` (usually world space passed instead of geom-local mm).",
     "physics_apply_pattern": {
-      "summary": "Lay a surface pattern or TEXT \u2014 lettering in any Google font, wood grain, flutes, fish scales, kumiko, cracked earth and the rest of the Generators patterns \u2014 on ONE FACE of a part that already exists, the way the T key does in the app. The pattern is drawn (preserving any existing `physics_paint` vertex colours underneath) and exported (STL, 3MF, relief carve, solid machining, slicing, the laser's engrave layer), while PHYSICS SEES THE PLAIN SHAPE.\n\nUNITS: `at` is a point on the face in the body's own frame in MILLIMETRES (unlike `physics_sculpt`/`physics_paint`/`physics_sculpt_carve`/`physics_sculpt_cut`, which take coordinates in metres). `normal` is the face normal (optional). The pattern floods out to the part's sharp edges (or seams from physics_knife). Key args: `pattern` ('text', 'image', or any generator id; pass an unknown id to list all), `depthMm` (default 1.5), `emboss` (default false = engrave), `borderMm`, `cellMm` (mesh sampling detail default 0.4 mm, or auto-propagated to `options.cellMm` for cell-based generators like `kumiko`/`honeycomb`/`islamic`/`faceted` when `options.cellMm` is omitted and `cellMm` is in the pattern's cell range), `color`, `options`, `remove`, `preview`, or batch `patterns: [{at, normal, pattern, ...}, ...]`.",
+      "summary": "Lay a surface pattern or TEXT \u2014 lettering in any Google font, wood grain, flutes, fish scales, kumiko, cracked earth and the rest of the Generators patterns \u2014 on ONE FACE of a part that already exists, the way the T key does in the app. The pattern is drawn (preserving any existing `physics_paint` vertex colours underneath) and exported (STL, 3MF, relief carve, solid machining, slicing, the laser's engrave layer), while PHYSICS SEES THE PLAIN SHAPE.\n\nUNITS: `at` is a point on the face in the body's own frame in MILLIMETRES (as `physics_sculpt`/`physics_paint`/`physics_sculpt_carve`/`physics_sculpt_cut` take them). `normal` is the face normal (optional). The pattern floods out to the part's sharp edges (or seams from physics_knife). Key args: `pattern` ('text', 'image', or any generator id; pass an unknown id to list all), `depthMm` (default 1.5), `emboss` (default false = engrave), `borderMm`, `cellMm` (mesh sampling detail default 0.4 mm, or auto-propagated to `options.cellMm` for cell-based generators like `kumiko`/`honeycomb`/`islamic`/`faceted` when `options.cellMm` is omitted and `cellMm` is in the pattern's cell range), `color`, `options`, `remove`, `preview`, or batch `patterns: [{at, normal, pattern, ...}, ...]`.",
       "details": {
         "face_flood_and_edit": "`at` is a point on the face in the BODY's own frame in millimetres, as for physics_cut; `normal` is the way the face looks (optional \u2014 without it the nearest surface in any direction is taken). The face is grown from that point out to the part's sharp edges and covered whole: a box's whole top, a cylinder's whole side, a dish and over a rounded rim. A part with no edges at all (a sphere, a capsule, a sculpted blob) cannot be covered whole without tearing the pattern, so there it covers the side within 75\u00b0 of the point and the reply says `capped: true`. `stopAtDeg` sets that limit on any face (180 is none); it is rarely needed. Calling it on a face that already has a pattern EDITS that pattern: only what you pass changes. `remove: true` takes it off. `preview: true` builds it and reports, without changing the scene \u2014 use it to see what face and size a point picks.",
         "generators_and_layout": "`pattern` is a pattern id; a wrong one is refused with the full list and each pattern's options. `options` are that pattern's own settings (sizes in mm, e.g. fluted {pitchMm, profile, meanderMm} \u2014 note fluted defaults to meanderMm: 5 wavy grooves, so pass meanderMm: 0 for straight Z-pull rigid molds, scales {scaleMm}). `depthMm` (default 1.5) is how deep it is engraved, or with `emboss: true` how far it stands proud. `borderMm` (default 2) leaves a plain rim round the face. `cellMm` (default 0.4) is the detail: smaller is crisper, slower and heavier. `twistDeg` turns it on the face; `scale` multiplies every feature's size. `color` ([r, g, b] each 0..1, or '#rrggbb') paints the part the pattern moves in a colour of its own: the letters of text, engraved or embossed, or the sunk ground of an engraving / the raised ground of an embossing; the untouched face keeps the body's colour. It is drawn in the viewport and written to the 3MF as paint, so a multi-filament slicer gets it as a second filament. 'none' takes it off; on an edit, leaving it out keeps it. The reply gives it back as hex. Every pattern also takes the layout options: layoutAlign ('fit' stretches the pitch to whole repeats edge to edge, 'centre', 'free'; on regular repeats only), frameMm with frameStyle ('plain', 'groove', 'raised', 'sunk') and frameGrooveMm, symmetry ('none', 'mirror_x', 'mirror_y', 'quarter', 'k3'..'k12' kaleidoscope), fadeMm and softenMm. Patterns include ornament (lotus_mandala, thai_tiles, rosette), board-fitted layouts (raised_panel, tiles, contour_rings, spiral), parquet/herringbone, weave, tartan, water_drop, ocean, landscape, cobblestone, honeycomb, greek_key, truchet and star_lattice.",
@@ -399,15 +399,15 @@
     "physics_sculpt": {
       "summary": "Brush the surface of a sculpt or any mesh body (primitives and boolean bodies are refused). UNITS: `at` is [x,y,z] or a list of points in the body's own frame in MILLIMETRES (`atMm` alias); `radius` is in MILLIMETRES (default 1/6 of longest side; `radiusMm` alias); `depthMm` is in MILLIMETRES. `brush`: 'draw' (push/carve along normal; supports `depthMm` cap and `hardness` 0..1), 'clay' (flat-topped additive clay buildup that fills/levels toward an offset local plane; supports `depthMm`), 'crease' (sharp V-indent combining concentrated normal push + pinch; `invert: true` raises a sharp ridge), 'inflate', 'smooth', 'flatten', 'pinch', or 'grab' (requires `delta` in millimetres). `invert` reverses the brush. `symmetry` ('x'|'y'|'z') is OFF unless passed (figure bases face +X, so left/right is 'y'). `strength` 0..1 (default 0.5), `dynamicTopology` default true.",
       "details": {
-        "surface_snapping_and_brushes": "Brush the surface of a sculpt body or of any other mesh body: an imported STL, a mesh loaded from a scene file, a compiled OpenSCAD part. On a body with several meshes it brushes the first one that is not the output of a boolean. A primitive and a boolean body are refused. A stroke on a big imported mesh (500k triangles) takes about half a second; pass dynamicTopology false on a mesh that is already dense enough. `at` is [x, y, z] or a list of them in the BODY'S OWN frame in METRES (the same convention as physics_paint; or pass `atMm` in millimetres). Each point is one dab, and the whole call lands as a single stroke and a single undo step. Points do not need to be exactly on the surface: each is snapped to the nearest point on it, and the normal there sets the brush direction.\n\nA point further from the surface than one brush radius is reported in `missed` rather than applied, and each miss carries `nearest`, the point that would have worked. Feed that back in. This matters on the animal and figure bases, where a coordinate guessed from the bounding box is often off the surface.\n\nbrush is one of: draw (push out along the normal; the general-purpose one), clay (flat-topped additive clay strips that fill valleys and build up toward an offset local plane; invert carves flat-bottomed strips; supports `depthMm`), crease (sharp V-indent combining concentrated inward push + tangential pinch toward the stroke; `invert: true` raises a crisp ridge), inflate (swell the whole area, for mass rather than a feature), smooth (average out lumps and brush marks, and round a hard edge left by a grab or a cut; a few dabs along the edge, not one), flatten (pull the area onto a plane, for a facet or a flat face), pinch (draw the surface together for a ridge, a crease or a sharp edge), grab (take hold and drag; the brush for gross shape, and the only one that needs `delta`, without which it does nothing).",
-        "symmetry_and_depth": "invert reverses the brush: draw and clay carve in, crease raises a sharp ridge, inflate deflates, pinch spreads. symmetry mirrors every dab across a plane through the body's origin: pass 'y' for anything with a left and a right. THE FIGURE BASES ALL FACE +X, so their left and right lie along Y. Mirroring 'x' on a head reflects front to back. MIRRORING IS OFF UNLESS YOU PASS ONE: omit symmetry and each dab lands once. radius is in metres (default a sixth of the body's longest side; or pass `radiusMm` in millimetres), strength is 0..1 (default 0.5). dynamicTopology (default true) lets the brush add triangles as it goes, so detail is not limited by the base's resolution; turn it off once the shape is settled and you are only smoothing. detail is the target edge length as a fraction of the radius (default 0.25); smaller is finer and much more expensive.\n\nAN EXACT DEPTH: depthMm (draw and clay) is the most one stroke raises or carves, measured from the surface where the stroke began. Keep dabbing and the surface stops there, a flat floor at that depth, so 'draw' with invert and depthMm 2.5 carves a 2.5 mm groove in one call instead of a bowl that deepens with every pass. A second stroke goes on from the new floor. hardness 0..1 (default 0) is the share of the radius that works at full strength before the edge falls away: 0 is a soft blend, 0.8 a flat-ended punch with a steep wall, for crisp eye sockets and slits. For a feature under about 2 mm, use a radius about half its width with hardness 0.7 or more.",
-        "replies_and_watertightness": "Returns the new vertex/face counts, whether the mesh is still watertight, how many dabs landed, and the misses. Check the count is growing as you expect: a stroke that reports applied:0 changed nothing at all. An inward stroke (draw, clay, or inflate with invert, or crease without invert) stops short of the clay behind it and will not fold a pit's walls over, so repeating it deepens the pit less each time rather than pushing through. A `warning` in the reply (also in physics_get_sculpt) means the surface now passes through itself: it is still watertight, but it is weighed by its convex hull until fixed, so take the stroke back with physics_undo_sculpt.\n\n`maxDisplacement` is always a finite number (in metres) reporting how far the furthest moved vertex travelled during the stroke \u2014 even when `topologyChanged` is true (dynamicTopology refined or decimated edges).\n\nA batch (`strokes: [...]`) replies with the mesh summary, `strokesApplied`, the totals `dabsApplied` and `pointsMissed`, and `strokes`: { brush, applied, missed, moved, maxDisplacement, topologyChanged } for each stroke in order."
+        "surface_snapping_and_brushes": "Brush the surface of a sculpt body or of any other mesh body: an imported STL, a mesh loaded from a scene file, a compiled OpenSCAD part. On a body with several meshes it brushes the first one that is not the output of a boolean. A primitive and a boolean body are refused. A stroke on a big imported mesh (500k triangles) takes about half a second; pass dynamicTopology false on a mesh that is already dense enough. `at` is [x, y, z] or a list of them in the BODY'S OWN frame in millimetres (the same convention as physics_paint). Each point is one dab, and the whole call lands as a single stroke and a single undo step. Points do not need to be exactly on the surface: each is snapped to the nearest point on it, and the normal there sets the brush direction.\n\nA point further from the surface than one brush radius is reported in `missed` rather than applied, and each miss carries `nearest`, the point that would have worked. Feed that back in. This matters on the animal and figure bases, where a coordinate guessed from the bounding box is often off the surface.\n\nbrush is one of: draw (push out along the normal; the general-purpose one), clay (flat-topped additive clay strips that fill valleys and build up toward an offset local plane; invert carves flat-bottomed strips; supports `depthMm`), crease (sharp V-indent combining concentrated inward push + tangential pinch toward the stroke; `invert: true` raises a crisp ridge), inflate (swell the whole area, for mass rather than a feature), smooth (average out lumps and brush marks, and round a hard edge left by a grab or a cut; a few dabs along the edge, not one), flatten (pull the area onto a plane, for a facet or a flat face), pinch (draw the surface together for a ridge, a crease or a sharp edge), grab (take hold and drag; the brush for gross shape, and the only one that needs `delta`, without which it does nothing).",
+        "symmetry_and_depth": "invert reverses the brush: draw and clay carve in, crease raises a sharp ridge, inflate deflates, pinch spreads. symmetry mirrors every dab across a plane through the body's origin: pass 'y' for anything with a left and a right. THE FIGURE BASES ALL FACE +X, so their left and right lie along Y. Mirroring 'x' on a head reflects front to back. MIRRORING IS OFF UNLESS YOU PASS ONE: omit symmetry and each dab lands once. radius is in millimetres (default a sixth of the body's longest side), strength is 0..1 (default 0.5). dynamicTopology (default true) lets the brush add triangles as it goes, so detail is not limited by the base's resolution; turn it off once the shape is settled and you are only smoothing. detail is the target edge length as a fraction of the radius (default 0.25); smaller is finer and much more expensive.\n\nAN EXACT DEPTH: depthMm (draw and clay) is the most one stroke raises or carves, measured from the surface where the stroke began. Keep dabbing and the surface stops there, a flat floor at that depth, so 'draw' with invert and depthMm 2.5 carves a 2.5 mm groove in one call instead of a bowl that deepens with every pass. A second stroke goes on from the new floor. hardness 0..1 (default 0) is the share of the radius that works at full strength before the edge falls away: 0 is a soft blend, 0.8 a flat-ended punch with a steep wall, for crisp eye sockets and slits. For a feature under about 2 mm, use a radius about half its width with hardness 0.7 or more.",
+        "replies_and_watertightness": "Returns the new vertex/face counts, whether the mesh is still watertight, how many dabs landed, and the misses. Check the count is growing as you expect: a stroke that reports applied:0 changed nothing at all. An inward stroke (draw, clay, or inflate with invert, or crease without invert) stops short of the clay behind it and will not fold a pit's walls over, so repeating it deepens the pit less each time rather than pushing through. A `warning` in the reply (also in physics_get_sculpt) means the surface now passes through itself: it is still watertight, but it is weighed by its convex hull until fixed, so take the stroke back with physics_undo_sculpt.\n\n`maxDisplacement` is always a finite number (in millimetres) reporting how far the furthest moved vertex travelled during the stroke \u2014 even when `topologyChanged` is true (dynamicTopology refined or decimated edges).\n\nA batch (`strokes: [...]`) replies with the mesh summary, `strokesApplied`, the totals `dabsApplied` and `pointsMissed`, and `strokes`: { brush, applied, missed, moved, maxDisplacement, topologyChanged } for each stroke in order."
       }
     },
     "physics_sculpt_cut": {
       "summary": "Cut or hollow a sculpt body (or any mesh body physics_sculpt can brush) with Manifold booleans while keeping it a sculpt. UNITS: `polygon`, `center`, `depthMm`, `wallMm`, `floorMm`, and `radiusMm` are all in the BODY'S OWN frame in MILLIMETRES.\n\nModes: `'remove'` (default \u2014 subtracts the swept `polygon` prism through the whole body, or a flat-bottomed blind pocket of `depthMm` along `direction`), `'keep'` (keeps only what is inside the prism), or `'hollow'` (fast watertight vertical flat-bottomed cavity for vessels/planters: optional `wallMm` default 4, `floorMm` default `wallMm`, `radiusMm`, `depthMm`, `center` [x, y] mm, `segments` default 48, or custom `polygon`).",
       "details": {
-        "modes_splitting_and_undo": "mode 'remove' (the default) takes the swept prism out; 'keep' keeps only what lies inside it and takes everything else away. Pass `depthMm` (positive mm) with `polygon` to cut a flat-bottomed blind pocket along `direction` instead of piercing all the way through. mode 'hollow' cuts a fast, watertight vertical flat-bottomed cavity from the top of a sculpt (ideal for planters, cups, bowls and vessels on 20-50k-face meshes in under a second): omit `polygon` for a circular cavity auto-sized to leave `wallMm` (default 4 mm) around the narrowest horizontal half-extent and `floorMm` (default `wallMm`) at the bottom, or override with `radiusMm`, `depthMm`, `center` ([x, y] in metres), `segments` (default 48), or a custom `polygon`. cap (default true) closes the cut with new flat faces so the body stays a solid; cap false leaves the hole open, so the sculpt becomes a shell you can see into. An open shell will not print or machine, and reports watertight false.\n\nA CUT THAT SPLITS THE CLAY MAKES ONE BODY PER PIECE. The largest piece stays on this body; each of the others becomes a new sculpt body at the same pose, listed in `bodies` (this body first), so any of them can be moved, brushed or removed with physics_delete_object on its own. A split cannot be taken back with physics_undo_sculpt (its history for the body is cleared); the editor's undo reverses it.\n\nReturns facesBefore/facesAfter, `pieces`, `bodies` when it split, the usual sculpt summary (of this body) and undoDepth. A cut that does not split the clay is undone with physics_undo_sculpt, which shares its history with physics_sculpt. A cut that would remove all of the clay, or a polygon that encloses nothing, is refused with an error and changes nothing."
+        "modes_splitting_and_undo": "mode 'remove' (the default) takes the swept prism out; 'keep' keeps only what lies inside it and takes everything else away. Pass `depthMm` (positive mm) with `polygon` to cut a flat-bottomed blind pocket along `direction` instead of piercing all the way through. mode 'hollow' cuts a fast, watertight vertical flat-bottomed cavity from the top of a sculpt (ideal for planters, cups, bowls and vessels on 20-50k-face meshes in under a second): omit `polygon` for a circular cavity auto-sized to leave `wallMm` (default 4 mm) around the narrowest horizontal half-extent and `floorMm` (default `wallMm`) at the bottom, or override with `radiusMm`, `depthMm`, `center` ([x, y] in millimetres), `segments` (default 48), or a custom `polygon`. cap (default true) closes the cut with new flat faces so the body stays a solid; cap false leaves the hole open, so the sculpt becomes a shell you can see into. An open shell will not print or machine, and reports watertight false.\n\nA CUT THAT SPLITS THE CLAY MAKES ONE BODY PER PIECE. The largest piece stays on this body; each of the others becomes a new sculpt body at the same pose, listed in `bodies` (this body first), so any of them can be moved, brushed or removed with physics_delete_object on its own. A split cannot be taken back with physics_undo_sculpt (its history for the body is cleared); the editor's undo reverses it.\n\nReturns facesBefore/facesAfter, `pieces`, `bodies` when it split, the usual sculpt summary (of this body) and undoDepth. A cut that does not split the clay is undone with physics_undo_sculpt, which shares its history with physics_sculpt. A cut that would remove all of the clay, or a polygon that encloses nothing, is refused with an error and changes nothing."
       }
     },
     "physics_set_camera": "Point the 3D viewport camera at an explicit pose: position and optional target, both world-space [x,y,z] in MILLIMETRES. Or pass preset to reset to a built-in view (this also clears any prior explicit pose): 'perspective' (the diagonal 3/4 pose, not aligned to any world axis), or one of the orthographic drawing views \u2014 'topDown' (looking down -Z, +Y up the screen), 'front' (looking along +Y from the -Y side, +Z up) and 'side' (the right-hand view, looking along -X, +Y to the right, +Z up). The drawing views are framed on the scene's content; an explicit position always goes back to perspective. dims=true|false switches the Dims overlay, alone or with a preset: in a drawing view it marks the selected body (or every body when none is selected \u2014 pass clear_selection=true to deselect and dimension the whole scene) in mm \u2014 true sizes along each body's own axes (overall width and height, a chain between the face edges, hole centres and the steps of round parts, \u2300 on rounds seen side on), the diameter of every hole, sphere or rod seen end-on with equal holes counted ('2\u00d7 \u23008'), the angle of a turned part, and each body's origin from its parent's. physics_get_camera returns what it drew as `dimensions`. Use this rather than rotating a body to line a face up with a fixed camera.",
@@ -416,7 +416,7 @@
       "summary": "Update scene name, physics environment, visual render background, and bench stock (all fields optional): `name` (scene name used for saves and export filenames; empty string or null clears), `gravityZ` (default -9.81), `windX`/`windY`, `windGusting` (bool; false = steady constant wind, true = turbulent gusts), `density` (kg/m3 fluid drag only \u2014 does not add buoyancy; see schema.buoyancy), `floorFriction`, `floorBounce` (0..1), `background` ('studio'|'meadow'|'mountains'|'urban'|'workbench'|'coffee_table'), `fidelity` ('standard'|'print'|'high'), bench stock `stock_width_mm`, `stock_depth_mm`, `stock_thickness_mm`, and the app's audio: `sound` (bool, the speaker switch), `reverb` (bool), plus `water_level` (m; false clears).",
       "details": {
         "parameters_and_stock": "Update scene name and physics environment. `name` renames the scene cleanly without rebuilding or recompiling physics (used for Save/Export filenames such as physics_export_print); pass an empty string or null to clear it. gravityZ is negative for downward gravity (e.g. -9.81). windX/windY add lateral fluid drag; windGusting (bool, default false) adds spatially and temporally varying turbulent gusts instead of a steady constant breeze. density is the density of the surrounding fluid in kg/m3 and it adds DRAG, not buoyancy: MuJoCo's fluid model here pushes back against motion and lifts nothing. A balloon in a scene with density 1.2 still falls. To float something, apply the weight of the fluid it displaces yourself, from that body's script: `api.applyForce([0, 0, rho * volume * 9.81])`. See schema.buoyancy. floorFriction controls ground grip. floorBounce: 0=no bounce (default), 1=maximum bounce. Sets floor dampingRatio to (1-floorBounce), averaged with each contacting geom's own dampingRatio. background sets the non-interactive visual skybox and realistic-scale backdrop ('studio', 'meadow', 'mountains', 'urban', 'workbench', 'coffee_table') for renders; it does not affect physics or exports. fidelity is 'standard' (default) or 'print' ('high' is an alias, matching the Environment panel's High Fidelity switch): it makes contact as stiff as the 1 ms timestep allows (resting penetration about 0.04 mm instead of millimetres), brings Split for Print's exact pin and socket colliders to life so dowels and pegs really go into their holes, and samples rigid molds twice as fine unless `high_fidelity` says otherwise. It is saved with the scene and undoable. All fields optional. STOCK: stock_width_mm (1..3000 mm), stock_depth_mm (1..3000 mm) and stock_thickness_mm (0.1..300 mm \u2014 thin sheet stock down to 0.1 mm for paper, cardstock, shim stock, or fabric) set the board or sheet on the bench \u2014 the stock every carve and export uses and the design is checked against (the same numbers as the status bar). Any out-of-range stock value is clamped with a `warning` in the reply. Describe the user's real board or sheet here rather than modelling it into the design; the reply and physics_get_scene_summary's `stock` then say whether the design fits it (designMm, fits, and a context-aware note tailored to solid stock vs. thin sheet <= 3 mm).",
-        "sound_reverb_water": "`sound` true/false is the header speaker: it turns the audio engine (modal impacts, strings, winds, drums) on or off, as clicking the speaker does; a browser may need one click in the app before it can play. `reverb` true/false is the room reverb on that audio. Both read back in physics_get_state as `soundEnabled` and `reverbEnabled`. `water_level` is the height (metres, world Z) of a free water surface: a body's submerged volume floats it (hydrostatic buoyancy), and it is saved with the scene; false removes the water. Each is optional and the rest of the scene is untouched."
+        "sound_reverb_water": "`sound` true/false is the header speaker: it turns the audio engine (modal impacts, strings, winds, drums) on or off, as clicking the speaker does; a browser may need one click in the app before it can play. `reverb` true/false is the room reverb on that audio. Both read back in physics_get_state as `soundEnabled` and `reverbEnabled`. `water_level` is the height (millimetres, world Z) of a free water surface: a body's submerged volume floats it (hydrostatic buoyancy), and it is saved with the scene; false removes the water. Each is optional and the rest of the scene is untouched."
       }
     },
     "physics_set_note_cards": {
@@ -430,7 +430,7 @@
     "physics_sculpt_carve": {
       "summary": "Carve or add clay with a swept cutter along `path` (UNITS: points in body-frame MILLIMETRES, `pathMm` alias; snapped onto the surface), `widthMm` wide and `depthMm` deep (both in MILLIMETRES). `profile`: 'round' (default), 'v', or 'flat'. `fill: true` pockets the area inside a closed path (for deep vertical planter/vessel cavities, prefer `physics_sculpt_cut` with `mode: 'hollow'`); `mode: 'add'` sweeps a clay tube along `path` (`thicknessMm` + `flatAxis` flatten it into a blade); optional `symmetry`, `taper` (0..0.5), `angleDeg`.",
       "details": {
-        "profiles_and_modes": "Carve the clay with a cutter dragged along a path: the panel's Carve tool (key 8). The cutter is swept along `path` (points in the body's own frame, metres, each snapped onto the surface; give enough points to follow a curve, as the stretch between two is straight) and subtracted, so the groove has the cutter's own clean walls and rim, exactly widthMm across and depthMm deep along the surface normal, whatever the clay's triangles are. Use it for anything that must be crisp or exact: a mouth, an eye socket, a rib valley, a lettered line. Brushes (physics_sculpt) are for soft form.\n\nprofile 'round' (default: a ball-nosed U), 'v' (a crease) or 'flat' (square walls, flat floor). fill: true treats the path as a closed outline and cuts out the whole area inside it to the depth, with a rounded edge: the cutter's centre runs on the outline, so the pocket reaches widthMm/2 beyond it. symmetry mirrors the path. taper (0 to 0.5) narrows and shallows the cutter to a point over that share of the path at each end: a rib valley that fades into the stem. angleDeg leans the cutter to one side of the path, for a slanted cut or an undercut.\n\nmode 'add' joins clay on instead: a round tube widthMm across swept along the path, which may leave the surface. Start on or just inside the clay and run out into the air for a stem, a horn or a handle; with taper it thins to its tip. A first point off the surface is joined to the clay from below the skin, and added clay that would still come out as a separate piece is refused with nothing applied. thicknessMm (at most widthMm) flattens the tube across flatAxis ('x', 'y' or 'z' of the body, default 'z'): a fluke or a flipper is a blade in one call, with no flattening afterwards. depthMm is not used.\n\nRuns in a worker. Replies like physics_sculpt_cut: facesBefore/facesAfter, pieces, bodies when it split, and the sculpt summary. Undo with physics_undo_sculpt."
+        "profiles_and_modes": "Carve the clay with a cutter dragged along a path: the panel's Carve tool (key 8). The cutter is swept along `path` (points in the body's own frame, millimetres, each snapped onto the surface; give enough points to follow a curve, as the stretch between two is straight) and subtracted, so the groove has the cutter's own clean walls and rim, exactly widthMm across and depthMm deep along the surface normal, whatever the clay's triangles are. Use it for anything that must be crisp or exact: a mouth, an eye socket, a rib valley, a lettered line. Brushes (physics_sculpt) are for soft form.\n\nprofile 'round' (default: a ball-nosed U), 'v' (a crease) or 'flat' (square walls, flat floor). fill: true treats the path as a closed outline and cuts out the whole area inside it to the depth, with a rounded edge: the cutter's centre runs on the outline, so the pocket reaches widthMm/2 beyond it. symmetry mirrors the path. taper (0 to 0.5) narrows and shallows the cutter to a point over that share of the path at each end: a rib valley that fades into the stem. angleDeg leans the cutter to one side of the path, for a slanted cut or an undercut.\n\nmode 'add' joins clay on instead: a round tube widthMm across swept along the path, which may leave the surface. Start on or just inside the clay and run out into the air for a stem, a horn or a handle; with taper it thins to its tip. A first point off the surface is joined to the clay from below the skin, and added clay that would still come out as a separate piece is refused with nothing applied. thicknessMm (at most widthMm) flattens the tube across flatAxis ('x', 'y' or 'z' of the body, default 'z'): a fluke or a flipper is a blade in one call, with no flattening afterwards. depthMm is not used.\n\nRuns in a worker. Replies like physics_sculpt_cut: facesBefore/facesAfter, pieces, bodies when it split, and the sculpt summary. Undo with physics_undo_sculpt."
       }
     },
     "physics_stop": "Stop the physics simulation.",
@@ -440,7 +440,7 @@
     "physics_update_object": "Update a single object by ID in the physics scene graph. The updates parameter is a partial object containing any fields from nodeFields (such as scad, pos, euler, script, joints, or geoms) to update and recompile on-the-fly. A field set to null is removed: on the body, or, inside a geoms entry (merged into the geom of that name), on that geom alone, e.g. geoms:[{name:'plank', friction:null}] puts the plank back on default friction (id, name and pos cannot be removed; a null there is ignored). A script that does not compile is still saved, and the reply carries scriptWarnings: [\"Script on '<body>' does not compile: <error>. ...\"]; runtime errors surface in physics_get_state.worker.scriptProblems and in physics_run_headless warnings. A target id in the update that resolves to nothing (a typo in coupleTargetId, pulleyWheelId, weldTargetId ...) is dropped and listed in referenceWarnings. A reply of 'Timeout waiting for ...' does not mean the command failed: it may still have run, or still be running. Check physics_get_scene_summary before retrying.",
     "physics_update_scene": "Replace the full scene graph. sceneGraph is a bare array of SceneNode objects (same convention as physics_build_scene's bodies param), or the whole object physics_get_scene returns. A bare array replaces the bodies and keeps the scene's reference pictures and fidelity (not its cast prep or name), and clears the note cards. The object form restores everything it carries: fidelity, reference pictures, environment, cast prep, name and note cards. Full control but requires complete valid structure. Waits for any scad bodies to finish compiling and for MJCF to settle before responding. The response is { ok, error?, nodeCount, topLevelCount } (nodeCount is every body, nested children included; topLevelCount only the top level), so check `ok`/`error` directly rather than polling physics_get_state. Can take several seconds for scenes with multiple scad bodies. After the scene lands, write its note card with physics_set_note_cards; nothing else does. The default card says \"Interactive 3D rigid-body physics scene\". Replace it as part of building the scene. A script that does not compile is still saved, and the reply carries scriptWarnings: [\"Script on '<body>' does not compile: <error>. ...\"]; runtime errors surface in physics_get_state.worker.scriptProblems and in physics_run_headless warnings.",
     "physics_load_scene_file": "Load a Mesh scene from a JSON file on this machine \u2014 the format Export JSON writes ({nodes, noteCards, copilotMessages}) \u2014 into the connected Mesh tab, replacing the current scene. The MCP server reads the file itself, so a scene of many megabytes (sculpted or carved meshes run to 10-20 MB) never passes through a tool call; prefer this to physics_update_scene for any scene you already have on disk. `path` is a path on the machine the MCP server runs on (absolute or ~-relative), in that OS's own form. Loads like the app's Import JSON: the whole graph as written (no default-filling), its note cards and chat, the sim stopped, and no preset selected, so Save will not overwrite one. Waits for the model to compile and returns {ok, error?, nodeCount (every body, nested ones included), topLevelCount, noteCardCount, file, megabytes}. Size limit: none from the session that owns the hub; about 32 MB when called from a secondary MCP session, whose commands are relayed through the hub (the tool refuses up front rather than lose the connection). The scene starts from rest at t = 0 with an empty telemetry history.",
-    "physics_validate_scad": "Validate OpenSCAD code and return whether it compiles successfully. On success also returns vertCount, faceCount, and boundingBoxM (the compiled mesh's bounding box in meters) so you can sanity-check real-world size before loading it into a scene. If the compiled bounding box is implausibly large (diagonal >20m), the response includes a `warning` field flagging that you likely forgot to wrap the design in scale([0.001,0.001,0.001]). OpenSCAD designs are typically authored in millimeters, but MuJoCo units are meters, so an un-scaled millimeter design compiles ~1000x too large. On failure returns an error message.\n\nCOMPILES ARE FAST. The geometry engine is Manifold, so a plate with twenty-seven holes at $fn=32, or an M8 thread through 20 mm, evaluates in a fifth of a second; $fn=180 on a few dozen features is still a second or two. Nothing is rejected for being dense, and this call waits two minutes for it. Leave $fn at what the machines here can show \u2014 32 is finer than anything they can cut.",
+    "physics_validate_scad": "Validate OpenSCAD code and return whether it compiles successfully. On success also returns vertCount, faceCount, and boundingBoxMm (the compiled mesh's bounding box in millimetres) so you can sanity-check real-world size before loading it into a scene. The source is millimetres (`scadUnits: 'm'` checks a body's metre-era source); a `warning` says when the result is 1000x off, as a leftover scale([0.001, ...]) makes it. On failure returns an error message.\n\nCOMPILES ARE FAST. The geometry engine is Manifold, so a plate with twenty-seven holes at $fn=32, or an M8 thread through 20 mm, evaluates in a fifth of a second; $fn=180 on a few dozen features is still a second or two. Nothing is rejected for being dense, and this call waits two minutes for it. Leave $fn at what the machines here can show \u2014 32 is finer than anything they can cut.",
     "use_session": "Send every later command for an app to one particular browser tab. port is the app's port (5175 for Mesh) and session_id comes from list_sessions. Selecting a tab that has gone away is refused, and the error lists the ids that do exist. The pin holds while its tab reloads: commands fail with an error saying so until it reconnects, and are never sent to another tab instead. An empty session_id unpins. The pin is shared by every agent using the hub; to drive one tab while others drive theirs, pass `session` on each command instead.",
     "physics_make_slip_mold": {
       "summary": "Make a plaster mold for slip casting `body_id` in n pieces, and a printed case per piece that casts it in plaster (Mold dialog > Slip Cast). The part is taken as it stands, opening up (for closed figurines with a flat base on Z = 0, invert the body with `euler: [180, 0, 0]` first so the pour spare lands cleanly on the flat base instead of the top). Key args: `sides` ('auto' or 2-6), `base` ('auto'|true|false), `split_case` (default true), `slip` ('porcelain-slip'|'stoneware-slip'|'earthenware-slip'), `shrink_percent`, `draft_deg`, `spare_at_mm`, `plaster_budget_g`, `simulate_cast` (+ `cast_wall_mm`), `apply`, `out_dir`.",
@@ -455,14 +455,14 @@
     "choosingTheRightTool": {
       "ruleOfThumb": "Build detailed scenes in ONE call to physics_build_scene (or add parts with physics_add_object) using declarative body features instead of making 20 sequential tool calls or hand-writing raw triangle arrays.",
       "mechanicalPartsWithHolesThreadsRounding": "Use primitive geoms + declarative `cuts: [...]`, `roundEdges: [...]`, `patterns: [...]`, and `paint: [...]` directly on the body descriptor in physics_build_scene / physics_add_object / physics_update_object, OR boolean geoms (`csg: 'difference' | 'intersection'`).",
-      "extruded2DProfilesWithHoles": "Use `type: 'extrude'` (or `'prism'`) with `polygon: [[x,y], ...]` (metres), optional `holes: [[[x,y], ...]]`, and `height` (metres) on a geom or body.",
-      "turnedOrAxisymmetricParts": "Use `type: 'lathe'` (or `'revolve'`) with `profile: [[r,z], ...]` (metres) on a geom or body, OR a declarative lattice `{ lattice: { empty: true, subdiv: 1, ops: [{ op: 'revolve', profile: [[xMm,0,zMm], ...] }] } }`.",
+      "extruded2DProfilesWithHoles": "Use `type: 'extrude'` (or `'prism'`) with `polygon: [[x,y], ...]` (mm), optional `holes: [[[x,y], ...]]`, and `height` (mm) on a geom or body.",
+      "turnedOrAxisymmetricParts": "Use `type: 'lathe'` (or `'revolve'`) with `profile: [[r,z], ...]` (mm) on a geom or body, OR a declarative lattice `{ lattice: { empty: true, subdiv: 1, ops: [{ op: 'revolve', profile: [[xMm,0,zMm], ...] }] } }`.",
       "conesWedgesToriTubes": "Use parametric geom types directly: `cone` (`size: [r, hh]`), `pyramid` (`size: [hx, hy, hh]`), `wedge` (`size: [hx, hy, hz]`), `torus` (`size: [R, r]`), `tube` / `pipe` (`size: [outerR, innerR, hh]`).",
       "subdivisionAndGridPolyhedra": "Use declarative `lattice: { sizeMm: 40, subdiv: 1, thicknessMm: 0, ops: [{ op: 'extrude' | 'inset' | 'bevel' | 'bevel_edges' | 'circle' | 'revolve' | 'bridge' | 'faces' | 'delete_faces' | 'sharpen' | 'dimension' | 'orient' | 'smooth' | 'wall', ... }] }` on the body, or pass `ops: [...]` to `physics_create_lattice`.",
       "organicClayShapes": "Use declarative `sculpt: { base: 'sphere' | 'head' | ..., strokes: [...], cuts: [...] }` on the body, or pass batch `strokes: [...]` to `physics_sculpt`.",
-      "curvedTracksAndRamps": "Set `isCurve: true` and `curvePoints: [[x,y,z], ...]` (Z-up metres) on the body.",
+      "curvedTracksAndRamps": "Set `isCurve: true` and `curvePoints: [[x,y,z], ...]` (Z-up mm) on the body.",
       "ropesCablesChains": "Set `isComposite: true`, `compositeType: 'cable'`, `compositeCount`, `compositeSize` on the body.",
-      "customPolyhedra": "If you must supply raw triangles (`type: 'mesh'`), pass `verticesZUp: [x0,y0,z0, ...]` in standard MuJoCo Z-up metres (auto-converted to Y-up `vertices` and `renderVertices`, with inside-out closed meshes auto-flipped). Avoid hand-typing hundreds of coordinates when `extrude`, `lathe`, `lattice`, or `scad` can express the shape in 5 lines.",
+      "customPolyhedra": "If you must supply raw triangles (`type: 'mesh'`), pass `verticesZUp: [x0,y0,z0, ...]` in Z-up millimetres (auto-converted to Y-up `vertices` and `renderVertices`, with inside-out closed meshes auto-flipped). Avoid hand-typing hundreds of coordinates when `extrude`, `lathe`, `lattice`, or `scad` can express the shape in 5 lines.",
       "compliantFlexures": "Set declarative `flexure: { kind: 'blade' | 'cross_pivot' | 'serpentine' | 'bistable', filament?: 'pla' | 'petg' | 'abs' | 'asa' | 'tpu', thicknessMm?, lengthMm?, widthMm?, folds?, archRiseMm?, jointName?, targetDeflection? }` on a hinged/sliding body in `physics_build_scene` / `physics_add_object`, or use `physics_build_mechanism` families `compliant_gripper`, `parallel_flexure`, `cantilever_pawl`."
     },
     "geomTypes": [
@@ -482,21 +482,21 @@
       "mesh"
     ],
     "geomSizes": {
-      "rule": "Every size entry a shape reads must be a positive number in metres (a plane's may be 0, meaning infinite). A negative, zero, NaN or text entry is refused with an error naming the geom and the entry, and nothing is changed; it is never replaced with a default. A size left out entirely takes the default.",
+      "rule": "Every size entry a shape reads must be a positive number in millimetres (a plane's may be 0, meaning infinite). A negative, zero, NaN or text entry is refused with an error naming the geom and the entry, and nothing is changed; it is never replaced with a default. A size left out entirely takes the default.",
       "box": "half-extents [hx, hy, hz]. Full dimensions are 2*hx \u00d7 2*hy \u00d7 2*hz",
       "sphere": "radius [r]",
       "capsule": "[radius, half-height]: a cylinder of half-height hh capped with hemispheres of radius r. Or use fromto to specify endpoints directly. ALWAYS supply both elements (or fromto): a 1-element [radius] does not error, it silently falls back to half-height = radius and collapses the geom into a tiny stub pill at its pos.",
       "cylinder": "[radius, half-height]: flat-ended cylinder",
       "ellipsoid": "semi-axes [rx, ry, rz]: a sphere stretched independently on each axis",
       "plane": "ignored. MuJoCo treats it as an infinite ground plane",
-      "cone": "[radius, halfHeight] (or `radius` and `height` fields in metres) \u2014 closed outward-wound cone mesh. BASE AT z = 0 (spans z = 0..2*halfHeight, NOT centered at z = 0 like box/cylinder).",
-      "pyramid": "[hx, hy, halfHeight] (or `width`, `depth`, `height` in metres) \u2014 4-sided pyramid mesh. BASE AT z = 0 (spans z = 0..2*halfHeight, NOT centered at z = 0 like box/cylinder).",
-      "wedge": "[hx, hy, hz] (or `width`, `depth`, `height` in metres) \u2014 right-triangular prism / ramp mesh",
-      "torus": "[majorRadius, tubeRadius] (or `majorRadius`, `tubeRadius` in metres) \u2014 watertight torus ring in XY plane around Z axis. A ring wraps round its hole, so its solidity is well under the 0.92 cut-off at ordinary proportions (about 0.65 at majorRadius = 3 x tubeRadius): it collides as automatic convex pieces, not one hull, so things pass through the hole (physics_get_scene_summary: collidesAs). It is weighed by its true volume, not its hull's.",
-      "tube": "[outerRadius, innerRadius, halfHeight] (or `outerRadius`, `innerRadius`, `height` in metres; alias `pipe` / `hollow_cylinder`) \u2014 hollow cylinder / pipe mesh",
-      "extrude": "2D polygon prism (alias `prism`): provide `polygon: [[x,y], ...]` in metres, optional `holes: [[[x,y], ...]]`, and `height` in metres (or `size: [halfHeight]`; with neither it is 0.1 m tall). Centered on Z by default (`centered: false` spans z=0..height).",
-      "lathe": "revolved 2D profile around Z axis (alias `revolve`): provide `profile: [[r,z], ...]` in metres and optional `segments` (default 24).",
-      "mesh": "arbitrary triangle mesh via `verticesZUp` (preferred, Z-up metres) or `vertices` (Three.js Y-up metres) + `faces`. Defaults to `dynamic: true` so body `pos`/`euler`/`quat` and geom `pos`/`euler`/`quat` always position the mesh in Z-up space."
+      "cone": "[radius, halfHeight] (or `radius` and `height` fields in mm) \u2014 closed outward-wound cone mesh. BASE AT z = 0 (spans z = 0..2*halfHeight, NOT centered at z = 0 like box/cylinder).",
+      "pyramid": "[hx, hy, halfHeight] (or `width`, `depth`, `height` in mm) \u2014 4-sided pyramid mesh. BASE AT z = 0 (spans z = 0..2*halfHeight, NOT centered at z = 0 like box/cylinder).",
+      "wedge": "[hx, hy, hz] (or `width`, `depth`, `height` in mm) \u2014 right-triangular prism / ramp mesh",
+      "torus": "[majorRadius, tubeRadius] (or `majorRadius`, `tubeRadius` in mm) \u2014 watertight torus ring in XY plane around Z axis. A ring wraps round its hole, so its solidity is well under the 0.92 cut-off at ordinary proportions (about 0.65 at majorRadius = 3 x tubeRadius): it collides as automatic convex pieces, not one hull, so things pass through the hole (physics_get_scene_summary: collidesAs). It is weighed by its true volume, not its hull's.",
+      "tube": "[outerRadius, innerRadius, halfHeight] (or `outerRadius`, `innerRadius`, `height` in mm; alias `pipe` / `hollow_cylinder`) \u2014 hollow cylinder / pipe mesh",
+      "extrude": "2D polygon prism (alias `prism`): provide `polygon: [[x,y], ...]` in mm, optional `holes: [[[x,y], ...]]`, and `height` in mm (or `size: [halfHeight]`; with neither it is 100 mm tall). Centered on Z by default (`centered: false` spans z=0..height).",
+      "lathe": "revolved 2D profile around Z axis (alias `revolve`): provide `profile: [[r,z], ...]` in mm and optional `segments` (default 24).",
+      "mesh": "arbitrary triangle mesh via `verticesZUp` (preferred, Z-up mm) or `vertices` (Three.js Y-up mm) + `faces`. Defaults to `dynamic: true` so body `pos`/`euler`/`quat` and geom `pos`/`euler`/`quat` always position the mesh in Z-up space."
     },
     "jointTypes": {
       "free": "6-DOF unconstrained; body falls freely under gravity. Use for dropped objects.",
@@ -522,29 +522,29 @@
       "condim": "1|3|4|6: contact dimensionality",
       "solref": "[timeconst_s, dampingRatio]: contact spring parameters. timeconst_s: spring time constant in seconds, must be >= 5x timestep (0.005s minimum). Lower = stiffer contact. dampingRatio: 1.0 = critically damped (no bounce), 0.0 = underdamped (max bounce), ~0.2 = lively bouncing. Contact between two geoms averages both dampingRatios: the built-in floor is 1.0 by default (1 - floorBounce), so a ball at 0.2 lands at 0.6 effective; set floorBounce 1 (floor 0.0) to get 0.1. Default (no solref set): [0.02, 1.0] = stiff, no bounce.",
       "solimp": "[d0, d1, width, midpoint, power]: contact impedance. d0: min impedance (0.8-0.99), d1: max impedance (0.99-0.9999), width: transition width, midpoint: where transition is centered, power: curve shape. Higher d0/d1 = harder contact, less penetration. Typical bouncy: [0.99, 0.9999, 0.0001, 0.5, 2].",
-      "verticesZUp": "number[]: PREFERRED for custom meshes: flat [x0,y0,z0, ...] in standard MuJoCo Z-up metres. Automatically populates Three.js Y-up `vertices` and `renderVertices`, and auto-flips closed meshes if wound inside-out.",
+      "verticesZUp": "number[]: PREFERRED for custom meshes: flat [x0,y0,z0, ...] in Z-up millimetres. Automatically populates Three.js Y-up `vertices` and `renderVertices`, and auto-flips closed meshes if wound inside-out.",
       "vertices": "number[]: mesh only: flat [x0,y0,z0,...] in Three.js Y-up space (X=right, Y=up, Z=toward camera). Optional if `verticesZUp` or `renderVertices` is supplied.",
       "faces": "number[]: mesh only: flat triangle indices [i0,j0,k0,...] with outward-facing (CCW) winding. Closed meshes with uniformly negative signed volume are automatically flipped right-side out.",
-      "polygon": "number[][]: for `type: 'extrude'`: 2D `[x, y]` vertices in metres",
-      "holes": "number[][][]: for `type: 'extrude'`: optional array of 2D `[x, y]` hole loops in metres",
-      "profile": "number[][]: for `type: 'lathe'`: 2D `[r, z]` profile points in metres revolved around Z",
+      "polygon": "number[][]: for `type: 'extrude'`: 2D `[x, y]` vertices in mm",
+      "holes": "number[][][]: for `type: 'extrude'`: optional array of 2D `[x, y]` hole loops in mm",
+      "profile": "number[][]: for `type: 'lathe'`: 2D `[r, z]` profile points in mm revolved around Z",
       "dynamic": "boolean: defaults to `true` on all `type: 'mesh'` geoms written over MCP (custom and parametric) so body `pos`/`euler`/`quat` and local `geom.pos`/`euler`/`quat` always position the mesh in Z-up space, and the render follows the body. `false` (static) is opt-in, for scenery baked in world space; it changes only how the mesh is drawn, never whether it collides (see meshNotes.staticMesh).",
       "role": "'visual' | 'collision'. 'visual': drawn, never collides, weighs nothing when the body has another solid geom, and is left out of the automatic convex decomposition. 'collision': collides and has mass, never drawn. The way to give a body collision geometry you do not see (a box proxy under a rounded mesh), not alpha 0.",
       "renderVertices": "number[]: dynamic mesh only: flat [x0,y0,z0,...] in raw MuJoCo Z-up space. Auto-derived from `verticesZUp` or `vertices` if omitted.",
-      "margin": "number: expand contact surface outward by this amount (meters). Useful to prevent sinking.",
+      "margin": "number: expand contact surface outward by this amount (mm). Useful to prevent sinking.",
       "gap": "number: dead zone inside margin where no contact force is applied.",
       "paint": "{res, idx, rgba}: brushed vertex colour laid down by physics_paint or declarative `paint` on the body.",
       "dentYieldNs": "number \u2014 newton-seconds above which this MESH surface takes a permanent crater. Cosmetic: contact keeps using the undented shape. Transient.",
-      "dentDepthPerNs": "number \u2014 metres of depth per newton-second over the yield.",
-      "dentRadius": "number \u2014 crater radius in metres.",
-      "dentMaxDepth": "number \u2014 hard cap on how deep one spot can be pushed, in metres.",
+      "dentDepthPerNs": "number \u2014 millimetres of depth per newton-second over the yield.",
+      "dentRadius": "number \u2014 crater radius in millimetres.",
+      "dentMaxDepth": "number \u2014 hard cap on how deep one spot can be pushed, in millimetres.",
       "pierceImpulseNs": "number \u2014 N*s past which the surface is holed clean through instead of dented. Keep it well above dentYieldNs. Cosmetic: contact keeps using the whole surface.",
       "deformCollision": "boolean \u2014 make damage to this surface real to the contact solver rather than only visible. Costs a model rebuild AND a convex decomposition per blow; off by default.",
       "csg": "'union' | 'difference' | 'intersection': this geom's part in its BODY'S boolean. Absent or 'union': solid, added in. 'difference': a cutter subtracted from the union of the body's solid geoms (a hole, slot or pocket); it is never drawn, never collides and weighs nothing, even before the boolean has compiled. 'intersection': only what it overlaps survives. A body with a difference or intersection geom becomes a boolean body (csgEnabled is set for you) and is compiled to one mesh through OpenSCAD in the background: physics_get_scene_summary shows csg.pending while it runs, and physics_get_object then reports csgVolume. The primitives stay the source of truth; edit them and the mesh is rebuilt. A boolean is within ONE body: to cut one body with another, physics_combine. How the result collides is the body's `collision` (schema.nodeFields).",
-      "thread": "{ pitch: number, left?: boolean, fit?: number } \u2014 on any cylinder. On one marked 'difference' the hole is tapped; on any other the cylinder becomes a threaded rod (external ISO thread), which makes the body a boolean one. pitch and fit are in METRES (M6 coarse is 0.001). The cylinder's radius is the thread's MAJOR radius, so an M8 rod (radius 0.004, pitch 0.00125) screws into an M8 tapped hole as drawn. For holes, declarative cuts or physics_cut's threadPitchMm is easier.",
-      "cutAt": "number[3], body frame, metres: on a cutter made by physics_cut or declarative `cuts`, the point on the surface the cut is centred on. With cutNormal and cutDepth it records what the cut MEANS, so when the part changes shape under it (a face pushed out) the cutter is moved to keep it, instead of being left as a sealed void inside the part. A cutter placed by coordinates alone (no cutNormal) is left exactly where it is. You rarely write these by hand: use `cuts` / physics_cut. The geom's own pos/quat/size are still the shape the boolean subtracts.",
+      "thread": "{ pitch: number, left?: boolean, fit?: number } \u2014 on any cylinder. On one marked 'difference' the hole is tapped; on any other the cylinder becomes a threaded rod (external ISO thread), which makes the body a boolean one. pitch and fit are in millimetres (M6 coarse is 1). The cylinder's radius is the thread's MAJOR radius, so an M8 rod (radius 4, pitch 1.25) screws into an M8 tapped hole as drawn. For holes, declarative cuts or physics_cut's threadPitchMm is easier.",
+      "cutAt": "number[3], body frame, mm: on a cutter made by physics_cut or declarative `cuts`, the point on the surface the cut is centred on. With cutNormal and cutDepth it records what the cut MEANS, so when the part changes shape under it (a face pushed out) the cutter is moved to keep it, instead of being left as a sealed void inside the part. A cutter placed by coordinates alone (no cutNormal) is left exactly where it is. You rarely write these by hand: use `cuts` / physics_cut. The geom's own pos/quat/size are still the shape the boolean subtracts.",
       "cutNormal": "number[3]: the surface's OUTWARD direction at cutAt (any direction, not snapped to an axis). See cutAt.",
-      "cutDepth": "number, metres into the material from cutAt; 0 or absent cuts through. On a boss (a 'union' geom with a cutNormal) it is how far the boss stands OUT of the surface. See cutAt.",
+      "cutDepth": "number, mm into the material from cutAt; 0 or absent cuts through. On a boss (a 'union' geom with a cutNormal) it is how far the boss stands OUT of the surface. See cutAt.",
       "cutInside": "boolean: cutAt is a point INSIDE the part where the cut ends, and the cut runs from there out along cutNormal to the nearest surface, cutDepth past the point (the slot a nut slides into from the side). It stays with the nut when the part changes round it. See cutAt.",
       "maxHullVert": "number, mesh geoms only: the most corners MuJoCo keeps when it hulls this mesh for collision (MJCF maxhullvert). Drawing still uses every vertex. Lower is cheaper contact between hulls and a coarser hull; shards set it. Leave it unset unless contact cost matters."
     },
@@ -567,19 +567,19 @@
         "script": "string: JavaScript control script running at 1000 Hz (all calls require the 'api.' prefix, e.g. api.getTime(), api.setActuatorControl('<joint>_actuator', v); state persists on api.state). Full API reference in section='nodeFields.scripting'."
       },
       "scripting": {
-        "script": "JavaScript control script running at 1000 Hz (once per physics step; api.getTimestep() gives the step in s). IMPORTANT: all functions must be called with the 'api.' prefix, e.g. api.getTime(), api.setVelocity([...], 'bodyName'). Bare calls like getTime() will throw ReferenceError. Available: api.isKeyPressed(keyName), api.getPosition(bodyName) (the body origin), api.getVelocity(bodyName) (the world-frame velocity of that same point, m/s), api.getAngularVelocity(bodyName) (world frame, rad/s), api.getOrientation(bodyName) (row-major 3x3 world rotation, 9 numbers), api.setPosition(pos, bodyName), api.setVelocity(vel, bodyName), api.setAngularVelocity(angvel, bodyName) (world frame on a free body, as getAngularVelocity reads it; a ball joint's is in its own frame), api.getMass(bodyName), api.getJointPosition(jointName), api.getJointVelocity(jointName), api.applyForce(forceVec, bodyName), api.applyTorque(torqueVec, bodyName), api.applyJointForce(jointName, forceVal), api.setActuatorControl(actuatorName, ctrlVal) and api.getActuatorControl(actuatorName) (actuatorName is '<jointName>_actuator'; ctrlVal is a velocity actuator's target speed, rad/s hinge or m/s slide, or a motor's torque/force \u2014 see schema.jointFields.actuator), api.getTime(), api.getTimestep(), api.getWind(), api.raycast(origin, dir, maxDist = 10, excludeBody) -> { dist, point, geom, body } | null (the first geom along dir from origin, world frame, m; skips the script's own body unless excludeBody names another, or null to skip nothing; fully transparent geoms are not hit; a line follower looks down: api.raycast(api.getPosition(), [0, 0, -1], 0.1)), api.getContacts(bodyName) -> [{ otherBody, otherGeom, geom, dist, force }] (what the body touches now; body ids, 'world' for the floor; force is the normal force in N), api.log(...args) (returned by physics_run_headless as logs and by physics_get_telemetry as scriptLogs). bodyName defaults to the script's own body. A body, joint or actuator name the model does not have, or a force or control that is not a finite number, does nothing and is reported once, naming what the model has, in physics_get_state.worker.scriptProblems and physics_run_headless warnings; it does not throw. Local variables reset every step: keep anything that must last between steps (an integral, a timer, a phase) on api.state, a per-body object that survives edits made mid-play and is cleared by Reset. Mutate it (api.state.integral = (api.state.integral || 0) + err * api.getTimestep()); assigning api.state itself is ignored. Keep it to plain values, arrays and objects \u2014 no functions. physics_get_telemetry returns it as scriptState, physics_run_headless as its final scriptState. To launch a body with an initial velocity on the first tick: 'if (api.getTime() === 0) { api.setVelocity([vx, vy, vz], \"bodyName\"); api.setAngularVelocity([wx, wy, wz], \"bodyName\"); }' (or set the joint's initialVelocity). To start a hinge or slide at an angle or offset: 'if (api.getTime() === 0) api.setPosition([theta], \"bodyName\")' (the body's first joint, rad or m)."
+        "script": "JavaScript control script running at 1000 Hz (once per physics step; api.getTimestep() gives the step in s). IMPORTANT: all functions must be called with the 'api.' prefix, e.g. api.getTime(), api.setVelocity([...], 'bodyName'). Bare calls like getTime() will throw ReferenceError. Inside a script every number is SI, unlike the nodes and replies: positions m, speeds m/s, forces N, angles rad, so physics in a script needs no conversion. Available: api.isKeyPressed(keyName), api.getPosition(bodyName) (the body origin, m), api.getPositionMm(bodyName) (the same in mm, as nodes and replies give it), api.getVelocity(bodyName) (the world-frame velocity of that same point, m/s), api.getAngularVelocity(bodyName) (world frame, rad/s), api.getOrientation(bodyName) (row-major 3x3 world rotation, 9 numbers), api.setPosition(pos, bodyName), api.setVelocity(vel, bodyName), api.setAngularVelocity(angvel, bodyName) (world frame on a free body, as getAngularVelocity reads it; a ball joint's is in its own frame), api.getMass(bodyName), api.getJointPosition(jointName), api.getJointVelocity(jointName), api.applyForce(forceVec, bodyName), api.applyTorque(torqueVec, bodyName), api.applyJointForce(jointName, forceVal), api.setActuatorControl(actuatorName, ctrlVal) and api.getActuatorControl(actuatorName) (actuatorName is '<jointName>_actuator'; ctrlVal is a velocity actuator's target speed, rad/s hinge or m/s slide, or a motor's torque/force \u2014 see schema.jointFields.actuator), api.getTime(), api.getTimestep(), api.getWind(), api.raycast(origin, dir, maxDist = 10, excludeBody) -> { dist, point, geom, body } | null (the first geom along dir from origin, world frame, m; skips the script's own body unless excludeBody names another, or null to skip nothing; fully transparent geoms are not hit; a line follower looks down: api.raycast(api.getPosition(), [0, 0, -1], 0.1)), api.getContacts(bodyName) -> [{ otherBody, otherGeom, geom, dist, force }] (what the body touches now; body ids, 'world' for the floor; force is the normal force in N), api.log(...args) (returned by physics_run_headless as logs and by physics_get_telemetry as scriptLogs). bodyName defaults to the script's own body. A body, joint or actuator name the model does not have, or a force or control that is not a finite number, does nothing and is reported once, naming what the model has, in physics_get_state.worker.scriptProblems and physics_run_headless warnings; it does not throw. Local variables reset every step: keep anything that must last between steps (an integral, a timer, a phase) on api.state, a per-body object that survives edits made mid-play and is cleared by Reset. Mutate it (api.state.integral = (api.state.integral || 0) + err * api.getTimestep()); assigning api.state itself is ignored. Keep it to plain values, arrays and objects \u2014 no functions. physics_get_telemetry returns it as scriptState, physics_run_headless as its final scriptState. To launch a body with an initial velocity on the first tick: 'if (api.getTime() === 0) { api.setVelocity([vx, vy, vz], \"bodyName\"); api.setAngularVelocity([wx, wy, wz], \"bodyName\"); }' (or set the joint's initialVelocity). To start a hinge or slide at an angle or offset: 'if (api.getTime() === 0) api.setPosition([theta], \"bodyName\")' (the body's first joint, rad or m)."
       },
       "features": {
         "cuts": "DeclarativeCut[]: array of hole/slot/dish/hardware cut specs `{ shape?: 'cylinder'|'slot'|'dish'|'counterbore'|'countersink'|'nut_trap'|'nut_slot'|'insert'|'insert_boss'|'bearing', at?: [xMm,yMm,zMm], normal?: [nx,ny,nz], diameterMm?, widthMm?, lengthMm?, depthMm?, threadPitchMm?, size?: 'M3'|'M4'|..., bore?, fitMm?, angleDeg? }` applied automatically when the body is built or updated",
         "roundEdges": "DeclarativeRound[] | DeclarativeRound: `{ edges?: 'all'|'top'|'bottom'|'vertical'|'inside'|number[], sizeMm: number, mode?: 'round'|'bevel' }` (or array of them; alias `roundings`) applied automatically after cuts",
         "patterns": "DeclarativePattern[]: array of surface textures `{ at: [xMm,yMm,zMm], normal?: [nx,ny,nz], pattern: string, depthMm?: number, emboss?: boolean, options?: {...} }` applied automatically to the body faces",
-        "paint": "DeclarativePaint[]: array of paint strokes `{ at: [x,y,z] | [[x,y,z],...], rgba: [r,g,b,a?], radius?: number, flow?: number, geomName?: string }` (in metres) applied automatically after CSG",
+        "paint": "DeclarativePaint[]: array of paint strokes `{ at: [x,y,z] | [[x,y,z],...], rgba: [r,g,b,a?], radius?: number, flow?: number, geomName?: string }` (in mm) applied automatically after CSG",
         "lattice": "{ sizeMm?: number, empty?: boolean, subdiv?: 0|1|2, thicknessMm?: number, ops?: LatticeOp[] }: builds a lattice body inline in a single pass. Each op in `ops` is `{ op: 'extrude'|'inset'|'bevel'|'bevel_edges'|'circle'|'revolve'|'bridge'|'faces'|'delete_faces'|'sharpen'|'dimension'|'orient'|'smooth'|'wall', ... }` in mm.",
         "sculpt": "{ base?: 'sphere'|'cube'|'cylinder'|'humanoid'|'quadruped'|'bird'|'fish'|'hand'|'head', sizeMm?: number, strokes?: SculptStroke[], cuts?: SculptCut[] }: builds a sculpted clay body inline in a single pass. sizeMm is the longest side, applied before the strokes; without it the base is 240 mm across and a stroke with no radius uses 0.04. Strokes take depthMm and hardness as physics_sculpt does.",
         "csgEnabled": "boolean: evaluate this body's geoms as a boolean program (see geom `csg`). Set for you when a geom is marked 'difference' or 'intersection', a cylinder is threaded, or edges are rounded, so you rarely write it.",
-        "edgeRounds": "array \u2014 rounded (fillet) and bevelled (chamfer) edges, each { mode: 'fillet'|'chamfer', size (m), edges }. Use declarative `roundEdges` on the body or `physics_round_edges` rather than authoring raw edge geometry by hand.",
-        "brickwork": "object: a body laid in brick from a shape, built on load like `scad`: {shape: [geoms in the body's frame, metres \u2014 the walls, openings left out], standardId: 'uk' | 'us_modular' | 'eu_nf' | 'au' | 'mini_6' | 'mini_12' | 'toy', bond?: 'stretcher' | 'english' | 'flemish' | 'stack', jointMm?, toySizes?: ['2x4', ...], toyInventory?: {'2x4': 8, '2x2': null}, hollowStuds?: 2, colour?: 'clay' | 'toy' | 'stone'}. Give the body `geoms: []`: the bricks are laid off the page and become its box geoms (the shape itself is never drawn or simulated). Only an empty body is laid; to re-lay after changing the source, clear its geoms. physics_build_brickwork counts a shape without making a body.",
-        "bodyForm": "object: a dress form, built from its measurements (mm; pose in degrees). figure: 'male' | 'female' sets the defaults for every field not given; all are clamped to range. Measurements: height, chest, underbust, waist, hip, neck, shoulderWidth, armLength, upperArm (circumferences round the body); optional inseam, rise, waistToHip, backLength, shoulderToBust, bustSpan, wrist, thigh, knee, calf, ankle. Optional visual `skinTone` (0..1, unset/null or 1 for studio plaster) walks a continuous perceptual Oklab gradient across deep ebony, espresso, reddish mahogany, warm umber, golden bronze, terracotta, olive, honey, peach and rosy porcelain into studio plaster at 1 without rebuilding meshes or garments. Pose: armAngle 45 (arms down from horizontal, 10..90), elbowBend 80 (0 straight..150), stance 0 (feet placement: each leg out from the hip, feet on the floor, -2 narrow..30 wide), kneeBend 0 (0 locked..110 crouch: the hips come down, feet stay planted, torso upright). The form always has legs. Give it `geoms: []`; physics_get_object returns every measurement as built in `bodyFormAsBuilt`. Changing the pose carries what is drawn on its fitted garments (curves, sculpt, trims, darts, planes, pulls) with the limbs; its garments are cut as drafted, whatever the pose (a sleeve on the arm at a natural 15 degree elbow bend, in one piece; a trouser leg on the leg hung straight), and worn as posed.",
+        "edgeRounds": "array \u2014 rounded (fillet) and bevelled (chamfer) edges, each { mode: 'fillet'|'chamfer', size (mm), edges }. Use declarative `roundEdges` on the body or `physics_round_edges` rather than authoring raw edge geometry by hand.",
+        "brickwork": "object: a body laid in brick from a shape, built on load like `scad`: {shape: [geoms in the body's frame, mm \u2014 the walls, openings left out], standardId: 'uk' | 'us_modular' | 'eu_nf' | 'au' | 'mini_6' | 'mini_12' | 'toy', bond?: 'stretcher' | 'english' | 'flemish' | 'stack', jointMm?, toySizes?: ['2x4', ...], toyInventory?: {'2x4': 8, '2x2': null}, hollowStuds?: 2, colour?: 'clay' | 'toy' | 'stone'}. Give the body `geoms: []`: the bricks are laid off the page and become its box geoms (the shape itself is never drawn or simulated). Only an empty body is laid; to re-lay after changing the source, clear its geoms. physics_build_brickwork counts a shape without making a body.",
+        "bodyForm": "object: a dress form, built from its measurements (mm; pose in degrees). figure: 'male' | 'female' sets the defaults for every field not given; all are clamped to range. Measurements: height, chest, underbust, waist, hip, neck, shoulderWidth, armLength, upperArm (circumferences round the body); optional inseam, rise, waistToHip, backLength, shoulderToBust, bustSpan, wrist, thigh, knee, calf, ankle. Optional visual `skinTone` (0..1, unset/null or 1 for studio plaster) walks a continuous perceptual Oklab gradient across deep ebony, espresso, reddish mahogany, warm umber, golden bronze, terracotta, olive, honey, peach and rosy porcelain into studio plaster at 1 without rebuilding meshes or garments. Pose: armAngle 45 (arms down from horizontal, 10..90), elbowBend 80 (0 straight..150), stance 0 (feet placement: each leg out from the hip, feet on the floor, -2 narrow..30 wide), kneeBend 0 (0 locked..110 crouch: the hips come down, feet stay planted, torso upright). The form always has legs. Give it `geoms: []`; physics_get_object returns every measurement as built in `bodyFormAsBuilt`. Changing the pose carries what is drawn on its fitted garments (curves, sculpt, trims, darts, planes, pulls) with the limbs; its garments are cut as drafted, whatever the pose (a sleeve on the arm at a natural 15 degree elbow bend, in one piece, its back cut longer over the elbow as ease for bending to 90; a trouser leg on the leg hung straight), and worn as posed.",
         "cloth": "object: fabric. `garment` (a draft fitted to a body form by `fitTo`, or cut to `garment.form`) or `pieces`/`seams`/`ties` (flat pieces sewn and tied), plus material, materialOverrides, layer, spacing, sewTime, selfCollide, layout, arrange, fasten, elastics, pattern. Give the body `geoms: []` and no joints. See physics_get_schema section 'cloth'.",
         "flexure": "FlexureDesignInput: `{ kind: 'blade'|'cross_pivot'|'serpentine'|'bistable', filament?: 'pla'|'petg'|'abs'|'asa'|'tpu', thicknessMm?, lengthMm?, widthMm?, folds? (2..8 for serpentine), archRiseMm? (for bistable), jointName?, targetDeflection? (deg for hinge, mm for slide) }` \u2014 declarative monolithic compliant flexure replacing a rigid hinge or slide joint on a body in `physics_build_scene` / `physics_add_object`. Automatically computes bending stiffness, travel limits, yield safety factor, and deformable leaf geoms.",
         "waterFill": "number (0..1) | null: container-scoped water fill fraction for a hollow vessel/container body (e.g. 0.8 = 80% full; null or undefined drains the container). Renders a confined water surface inside the vessel bore instead of flooding the whole scene with environment water_level."
@@ -599,14 +599,14 @@
       "couplings_and_welds": {
         "coupleTargetId": "id of the body whose first hinge or slide joint this body's first hinge or slide joint is coupled to, as gear teeth or a leadscrew thread couple them: this joint = coupleRatio x that joint. Both bodies need one: a body built with no joints gets a free joint, which cannot be coupled, so the coupling is left out and the build reply's couplingWarnings (and run_headless's warnings) name it. Held rigid (a fixed tendon held at zero length, at MuJoCo's stiffest impedance), so a load deflects it by milliradians and it springs back rather than slipping.",
         "coupleRatio": "gear ratio for coupling (default -1)",
-        "isPulleyRope": "boolean: this body is a rope, not a part (no geoms, no joints). A PULLEY ROPE is a body with isPulleyRope: true, no geoms and no joints, naming leftTargetId and rightTargetId (the bodies at its ends, each with a slide joint along the rope) and optionally pulleyWheelId (a body with isPulleyWheel: true, a hinge on its axle and pulleyRadius in metres; else its largest cylinder's radius). It is always taut and held rigid, like gear teeth: each end moved toward the wheel by d takes up strands x d of rope, so leftStrands*dLeft + rightStrands*dRight = 0, and the wheel's rim turns with the rope. leftStrands/rightStrands (default 1) are the strands holding that end: a load hung in a movable pulley is rightStrands: 2 (mechanical advantage 2), a four-fall block and tackle rightStrands: 4. Which way each slide runs toward the wheel, and which way the wheel turns, come from where the bodies are, so either end may be on either side. The rope is drawn from each end's face toward the wheel, over the rim, with an end's further strands drawn up to the wheel's level. An end with no slide, or a wheel with no hinge, is named in couplingWarnings and not coupled.",
+        "isPulleyRope": "boolean: this body is a rope, not a part (no geoms, no joints). A PULLEY ROPE is a body with isPulleyRope: true, no geoms and no joints, naming leftTargetId and rightTargetId (the bodies at its ends, each with a slide joint along the rope) and optionally pulleyWheelId (a body with isPulleyWheel: true, a hinge on its axle and pulleyRadius in mm; else its largest cylinder's radius). It is always taut and held rigid, like gear teeth: each end moved toward the wheel by d takes up strands x d of rope, so leftStrands*dLeft + rightStrands*dRight = 0, and the wheel's rim turns with the rope. leftStrands/rightStrands (default 1) are the strands holding that end: a load hung in a movable pulley is rightStrands: 2 (mechanical advantage 2), a four-fall block and tackle rightStrands: 4. Which way each slide runs toward the wheel, and which way the wheel turns, come from where the bodies are, so either end may be on either side. The rope is drawn from each end's face toward the wheel, over the rim, with an end's further strands drawn up to the wheel's level. An end with no slide, or a wheel with no hinge, is named in couplingWarnings and not coupled.",
         "leftTargetId": "a pulley rope's one end: id of a body with a slide joint along the rope.",
         "rightTargetId": "a pulley rope's other end: id of a body with a slide joint along the rope.",
         "leftStrands": "number, default 1: the rope strands holding the left end (its mechanical advantage). 2 for a load in a movable pulley, 4 for a four-fall block and tackle.",
         "rightStrands": "number, default 1: as leftStrands, for the right end.",
         "pulleyWheelId": "a pulley rope's wheel: id of a body with isPulleyWheel and a hinge, which turns as the rope runs over it. Optional: without one the ends are coupled directly.",
         "isPulleyWheel": "boolean: this hinged body is a wheel a rope can run over (pulleyWheelId).",
-        "pulleyRadius": "number, metres: a pulley wheel's radius where the rope runs, which sets how fast it turns.",
+        "pulleyRadius": "number, mm: a pulley wheel's radius where the rope runs, which sets how fast it turns.",
         "isRack": "boolean: this slide body is a rack, coupled to a hinged wheel that meshes with it (see gotchas: GEARS ARE COUPLED BY PROXIMITY). Only a marked body is a rack, whatever its id says.",
         "allowCoupling": "boolean, default true. false keeps this body out of the automatic gear and rack coupling (see gotchas: GEARS ARE COUPLED BY PROXIMITY), so it is coupled only where you say with coupleTargetId, or turns by contact alone.",
         "weldTargetId": "id of body to rigidly weld (closed-loop constraint)",
@@ -620,14 +620,14 @@
         "isComposite": "boolean: if true, this body is emitted as a MuJoCo <composite> (a chain of auto-generated, auto-jointed segments forming a smooth curve/cable/rope) instead of using this node's own geoms/joints/children directly. Use this instead of chaining many capsule geoms with fromto to approximate a curve. See compositeType/compositeCount/compositeSize/compositeCurve.",
         "compositeType": "'cable'|'rope': the same thing (a smooth 1D curve: rope, cable, mustache, tentacle, vine). Default 'cable'. MuJoCo no longer has grid or cloth composites.",
         "compositeCount": "string (NOT an array): space-separated segment counts, e.g. \"25 1 1\" for a 25-segment 1D cable. More segments = smoother curve but more DOF. Default \"15 1 1\".",
-        "compositeSize": "string (NOT a number): total extent of the composite before curving, e.g. \"1.5\" for a 1.5m cable. Default \"1.5\". The segments take MuJoCo's DEFAULT DENSITY of 1000 kg/m3, and nothing here overrides it, so the radius is the only thing setting the mass: a 0.9 m cable at radius 0.003 weighs about 26 g, which is four times a helium balloon and will simply hold it down. For anything meant to read as string or thread, radius 0.0004 or so.",
+        "compositeSize": "string (NOT a number): total extent of the composite before curving, in millimetres, e.g. \"1500\" for a 1.5 m cable. Default \"1500\". The segments take MuJoCo's DEFAULT DENSITY of 1000 kg/m3, and nothing here overrides it, so the radius is the only thing setting the mass: a 900 mm cable at radius 3 weighs about 26 g, which is four times a helium balloon and will simply hold it down. For anything meant to read as string or thread, radius 0.4 or so.",
         "compositeCurve": "string: MuJoCo composite curve-shape spec (space-separated per-axis codes+params), e.g. \"s 0 0\" for straight, or a cosine/other MuJoCo composite curve code for a pre-curled shape. Not validated client-side; a malformed string only surfaces as a MuJoCo XML compile error. The chain is laid out along the BODY'S +X before any curve is applied, so a cable meant to hang or stand needs the body turned: euler [0, -90, 0] points it up +Z.",
         "compositePrefix": "string: name prefix for the auto-generated segment bodies (default `${name}_`). The last segment's auto-generated name is `${compositePrefix}B_last`, needed if you want to weldLastToId it to something.",
         "weldLastToId": "string: id of another body to rigidly weld the composite's LAST segment to (e.g. anchoring both ends of a rope/cable). Only used when isComposite is true. Compare to the general weldTargetId, which welds this node's own body, not a composite's generated last segment.",
         "isCurve": "boolean: RIGID curved track. A Catmull-Rom spline through curvePoints is decomposed into many small convex box geoms, so collision follows the real (even concave) curve and balls roll along it. Omit geoms and joints: geoms are auto-generated and the body defaults to static (welded to world). Contrast with isComposite, which makes a floppy rope/cable. Optional body-level `rgba` styles all generated segment boxes (and stays synced with `physics_set_color`). An `isCurve` body can also be a rigid child of a dynamic parent, and updating any `curve*` field via `physics_update_object` re-tessellates its segments automatically.",
         "curvePoints": "number[][]: body-local Z-up control points, e.g. [[-1.6,0,1.4],[-0.55,0,0.45],[0.45,0,0.12],[1.6,0,0.7]]. The spline IS the rolling surface (segment boxes sit half a thickness below it).",
-        "curveWidth": "number: track width in meters (default 0.5)",
-        "curveThickness": "number: slab thickness in meters (default 0.06)",
+        "curveWidth": "number: track width in mm (default 500)",
+        "curveThickness": "number: slab thickness in mm (default 60)",
         "curveSegments": "number: how many box segments approximate the spline (default 28; more = smoother)",
         "curveClosed": "boolean: wrap the spline into a seamless closed loop (oval/circuit tracks). Default false.",
         "curveBank": "number: bank (roll) angle in degrees about the travel direction; positive raises the left-of-travel edge. For a counter-clockwise loop use a NEGATIVE bank to raise the outside edge (the oval_track preset uses -18)."
@@ -648,7 +648,7 @@
       },
       "acoustics": {
         "acousticString": "object: `{ material?: 'steel'|'bronze'|'nylon'|'gut' (default 'bronze'), diameterMm?: number > 0 (default 0.65), tensionN?: number > 0 (default 50), pluckPos?: number (x/L, clamped to 0.03..0.5), resonatorNodeId?: string (soundbox body id for bridge coupling), nonlinearPitchDroop?: boolean | number }` \u2014 makes a capsule/cylinder a taut musical string: Mersenne's law with Fletcher stiff-string inharmonicity, a breaking-stress check, and bridge coupling into a hollow soundbox it spans. A string needs a transverse slide joint to be pluckable: `tuneTo` (below) adds one. Missing numbers are filled with the defaults; an unknown material or a non-positive number is refused with the valid values. Read the result in physics_get_object `acoustics.string` (fundamentalHz, stressRatio, lengthM, warnings, bridgeCoupling).",
-        "windInstrument": "object: `{ exciter: 'reed'|'brass_lip'|'flute_jet'|'flap_valve' (required), breathKPa?: number >= 0 (default 0 = silent; playing is 1.5..7 kPa), embouchureHz?: number > 0 (reed / lip / flap-valve natural frequency; default 260, 55 for flap_valve), boreLengthM?, mouthRadiusM?, bellRadiusM?, flareExponent?: number > 0 (a coiled or folded horn's unwrapped bore, mouthpiece, bell, and flare; read from the 3D geometry when omitted), toneholeJoints?: [{ jointName, axialFraction, diameterMm }], valveJoints?: [{ jointName, semitones, strokeM? }] }` \u2014 a hollow body becomes a 1D waveguide wind instrument whose pitch is the bore's resonance the exciter locks to. 'flap_valve' is an autonomous compliant valve (a whoopee cushion, a raspberry): its pitch is embouchureHz itself. A script blows it with `api.state.breathKPa` and `api.state.embouchureHz` (they override the spec's while set). A bad exciter is refused with the valid four. Read physics_get_object `acoustics.wind` (boreShape, lengthM, resonantModesHz, muteFactor, breachFactor).",
+        "windInstrument": "object: `{ exciter: 'reed'|'brass_lip'|'flute_jet'|'flap_valve' (required), breathKPa?: number >= 0 (default 0 = silent; playing is 1.5..7 kPa), embouchureHz?: number > 0 (reed / lip / flap-valve natural frequency; default 260, 55 for flap_valve), boreLengthMm?, mouthRadiusMm?, bellRadiusMm?, flareExponent?: number > 0 (a coiled or folded horn's unwrapped bore, mouthpiece, bell, and flare; read from the 3D geometry when omitted), toneholeJoints?: [{ jointName, axialFraction, diameterMm }], valveJoints?: [{ jointName, semitones, strokeMm? }] }` \u2014 a hollow body becomes a 1D waveguide wind instrument whose pitch is the bore's resonance the exciter locks to. 'flap_valve' is an autonomous compliant valve (a whoopee cushion, a raspberry): its pitch is embouchureHz itself. A script blows it with `api.state.breathKPa` and `api.state.embouchureHz` (they override the spec's while set). A bad exciter is refused with the valid four. Read physics_get_object `acoustics.wind` (boreShape, lengthM, resonantModesHz, muteFactor, breachFactor).",
         "acousticMembrane": "object: `{ material?: 'mylar'|'coated_film'|'calfskin'|'kevlar' (default 'mylar'), tensionNPerM?: number > 0 (default 1800), thicknessMm?: number > 0 (default 0.19), shape?: 'circular'|'rectangular' (inferred from the geometry), shellNodeId?: string (the kettle or shell body; found by position when omitted), kettleCoupling?: 0..1, snareBuzz?: 0..1, pitchGlideSemitones?: number, pitchGlideDecayMs?: number > 0, nonlinearGlide?: 0..2 }` \u2014 a thin disc or sheet becomes a tensioned drumhead (Bessel modes, air-cavity coupling, a harder hit sounds a little sharp then settles). Read physics_get_object `acoustics.membrane` (fundamentalHz, overtoneRatio, warnings).",
         "nonlinearPlate": "object: `{ enabled?: boolean, crashSensitivity?: number (0 = linear, 1 = physical default, above 1 = a dramatic tam-tam), bloomDelayMs?: number (50..250), pitchGlideCents?: number, shimmerMix?: 0..1, archRatio?: number (dome rise / plate thickness; above 0.3 glides like an opera gong) }` \u2014 von Karman geometric nonlinearity for a thin metal plate, cymbal or gong: a hard hit blooms upward in energy. Thin stiff plates are detected without it; the spec tunes or disables it. All numbers must be finite. physics_get_object `acoustics.nonlinearPlate` is true when the body counts as one.",
         "resonatorTube": "object: `{ endCondition?: 'open_closed' (quarter-wave stopped tube) | 'open_open' (half-wave pipe) \u2014 detected when omitted, coupledBarNodeId?: string (the bar over its mouth), vaneJointName?: string (a motor-driven vibraphone fan hinge), vaneMaxOcclusion?: 0..1 (default 0.88), tuningHz?: number > 0 }` \u2014 a hollow tube's air column as a resonator under a bar (a marimba or vibraphone). Read physics_get_object `acoustics.resonatorTube` (fundamentalHz, endCondition). An invalid endCondition is refused.",
@@ -664,11 +664,11 @@
       "pos": "[x,y,z]: joint anchor point in local body space",
       "damping": "number: velocity-proportional resistance (for free joints, scales drag force/torque to decay velocity and spin uniformly)",
       "stiffness": "number: spring constant pulling the joint back to springref. N*m per RADIAN on a hinge (MuJoCo works in radians inside, even though springref and range are written in degrees), N/m on a slide.",
-      "springref": "number: the spring's rest position. DEGREES on a hinge, like range (the compiler converts it: 90 is a quarter turn, and 1.57 is under two degrees), metres on a slide. Default 0, the pose the joint was built in.",
+      "springref": "number: the spring's rest position. DEGREES on a hinge, like range (the compiler converts it: 90 is a quarter turn, and 1.57 is under two degrees), millimetres on a slide. Default 0, the pose the joint was built in.",
       "armature": "number: extra inertia on the joint's own axis, kg*m^2 (hinge) or kg (slide) \u2014 what a motor's rotor adds when the rotor is not modelled as a body. Never added for you.",
       "frictionloss": "number: dry joint friction \u2014 the torque (N*m, hinge) or force (N, slide) the joint holds against before it moves, and resists with while it moves. Use it for anything that should stay where it is left: a lid propped open, a lamp arm, a stiff print-in-place hinge. damping cannot do this: it fades to nothing as the joint slows, so a damped lid still falls shut, only later. To hold against gravity it must exceed the load, e.g. a 0.2 kg lid with its centre 50 mm from the hinge needs > 0.2*9.81*0.05 = 0.1 N*m. Ball joints apply it to all three axes; free joints ignore it. On a joint in a coupled chain (coupleTargetId, meshing gears) it is a load on the whole chain: it is applied, scaled by the ratio, at the member that carries most of the chain's inertia, so 100 N*m on the output of a 256:1 train is 0.39 N*m at the motor and stalls a 0.05 N*m one.",
       "limited": "boolean: whether range limits are active",
-      "range": "[min,max]: joint limits in degrees (hinge) or meters (slide)",
+      "range": "[min,max]: joint limits in degrees (hinge) or millimetres (slide)",
       "actuator": "{ type:'velocity'|'motor', kv?:number, gear?:number, ctrlValue?:number, forceLimit?:number }. Compiles to an actuator named '<jointName>_actuator', the name api.setActuatorControl takes (any other name is ignored without an error). ctrlValue is the control it starts with: for 'velocity', the joint speed it drives toward with force kv*(ctrlValue - speed), rad/s on a hinge and m/s on a slide (with gear set, the joint settles at ctrlValue/gear); for 'motor', the torque itself, N*m on a hinge or N on a slide (times gear). forceLimit: the most the actuator puts out, N*m or N (a stepper's holding torque), so it stalls under a load past it; omitted = unlimited. With a forceLimit (hinge or slide), a velocity actuator drives its joint through a slip clutch: a hidden driver body '<bodyName>__drive' turns at the set speed and drags the joint through dry friction equal to forceLimit (tendon '<jointName>__clutch'), so the joint holds its speed below the limit, slips at the limit above it, and is stable at any inertia. No armature is added.",
       "initialVelocity": "number[]: the joint's starting velocity, written straight into MuJoCo's qvel when the simulation starts from its initial state (a load, a reset, a new scene). The only way to spin a top or launch a body. Its length is the joint's degrees of freedom: free [vx, vy, vz, wx, wy, wz], ball [wx, wy, wz], hinge or slide one number. Linear parts are m/s in WORLD axes; angular parts are rad/s in the BODY'S OWN frame (MuJoCo's convention), so a top spinning about its own axis is [0,0,0, 0,0,50] whichever way it is tilted. Hinge rad/s, slide m/s. A rebuild that keeps the running state does not re-apply it. There is no initial-position field: the body's pos/euler place it and a hinge or slide starts at 0; to start one elsewhere use a script, if (api.getTime() === 0) api.setPosition([theta], '<bodyName>').",
       "crumpleTorqueNm": "number \u2014 N*m past which this joint stops being rigid and folds, permanently. Omit and it behaves as always.",
@@ -698,9 +698,9 @@
       "closedSurfaces": "A MESH YOU BUILD BY HAND IS NOT CLOSED UNLESS YOU CLOSED IT, and nothing in the viewport will tell you. The renderer draws triangles; it does not care whether they enclose a volume. An export does: a slicer, a mold, a casting pattern and a CAM job all need a solid, and all of them refuse or quietly mangle a surface with holes in it.\n\nThe usual way to get this wrong is to assemble a shape out of PIECES \u2014 a chain of tubes along a path, a stack of rings, a row of slabs \u2014 and emit each piece as its own open-ended shell. Consecutive pieces line up so the seams are hidden inside opaque geometry and the model looks perfect from every angle, while every joint is a pair of open rims. Cap every piece, or skin the whole run in one pass sharing a ring between neighbours.\n\nThree faults are fatal downstream: an open edge (used by one triangle instead of two), inside-out winding, and a zero-area triangle from two coincident vertices. An open edge and a zero-area triangle are invisible on screen. Inside-out winding is not invisible, which is worse: it shows as an apparently TRANSPARENT body, so it gets mistaken for a material problem. Check rather than assume: every edge should appear in exactly two triangles, and the signed volume of a correctly wound closed mesh is POSITIVE \u2014 sum (a . (b x c)) / 6 over the triangles and look at the sign. Negative means the whole thing is inside out. Positive does NOT mean every face is right: a mesh with some faces each way can still sum positive, so derive each triangle's order from the outward direction of its face rather than writing indices in ascending order and trusting the total.\n\nSeparate pieces that must end up as one object have to OVERLAP, not touch. Two closed shells sharing a face are two objects with a coincident wall; two that interpenetrate are unioned into one solid by anything that processes them. Bury a branch's end inside its parent rather than butting it up."
     },
     "openScadNotes": {
-      "definition": "You can define procedural shapes using the scad property on a body node. Example: scad: 'size = 0.5; // [0.1:0.05:1.0]\\ndifference() {\\n  cube([size, size, size], center=true);\\n  sphere(d=size * 1.2);\\n}'.",
+      "definition": "You can define procedural shapes using the scad property on a body node, in millimetres. Example: scad: 'size = 50; // [10:5:100]\\ndifference() {\\n  cube([size, size, size], center=true);\\n  sphere(d=size * 1.2);\\n}'.",
       "automaticCompilation": "If a body node specifies a scad property and geoms is omitted, the simulator automatically registers it as a dynamic mesh geom and compiles it to vertices and faces. The resulting dynamic mesh behaves as a physical body with collision detection.",
-      "scalingWarning": "MuJoCo units are in meters, whereas standard OpenSCAD designs are in millimeters. You MUST wrap your top-level modules or calls in a scale([0.001, 0.001, 0.001]) block. Failing to do so compiles the mesh 1000x larger, which breaks rendering, zoom bounds, and physics stability. physics_validate_scad will flag this for you: it returns boundingBoxM on every successful compile, plus a `warning` field if the result looks like a forgotten scale().",
+      "scalingWarning": "Write OpenSCAD in millimetres, OpenSCAD's own units, with no scale() to metres: the app scales the compiled mesh. physics_validate_scad returns boundingBoxMm on every successful compile, and a `warning` when the result is 1000x off.",
       "fontSupport": "Do not letter a part in SCAD. text() is unreliable in this openscad-wasm build (it can silently compile to empty or wrong geometry), and there is no need to hand-build letterforms: build the part in SCAD, then put the lettering on its face with physics_apply_pattern, pattern: 'text' (any Google font, engraved or embossed, straight, arc, wave or SVG path), or as a `patterns` entry on the body. It follows the face, curved or flat, and exports with the part.",
       "smoothRecesses": "`use <physbox/pocket.scad>` and subtract pocket(width, length, depth, corner_r=0, floor=\"flat\", floor_r=-1, outline=\"rect\") (millimetres, rim at z=0 going down, outline \"rect\" or \"ellipse\", floor \"flat\" with a fillet or \"bowl\"). It builds a dense polyhedron, so a shallow wide dish is smooth \u2014 a scaled sphere at a normal $fn comes out stepped. Do not hand-write the polyhedron.",
       "mixedMaterials": "A SCAD body is one mesh geom with one density (or mass). For a part in more than one material, e.g. an acrylic ring with steel bolts, give the SCAD geom the main material's density and add the others as extra primitive geoms on the same body with their own density; set contype 0 and conaffinity 0 on any that should not collide. Splitting each solid of the SCAD output into its own geom is not supported. Check the result in physics_get_scene_summary (inertial.massKg).",
@@ -725,7 +725,7 @@
         "SOUND \u2014 set `deformMaterial` for how a body rings when hit. Pitched instruments: `acousticString`, `windInstrument`, `acousticMembrane`, `resonatorTube`, `acousticBow` (nodeFields.acoustics), tuned declaratively with `tuneTo: 'A4'` (or Hz) on the body. Cloth (`cloth`) automatically emits 3D aeroacoustic billow whoosh, weave-strain rustle, trailing-edge whip-snaps, and grommet tie-load mast excitation in wind or rapid motion (see preset `flag_in_wind`). Read what a body or cloth sounds like in physics_get_object `acoustics`; turn the audio on with physics_set_environment `sound: true`."
       ],
       "meshes_and_coordinates": [
-        "Z-UP CUSTOM MESHES \u2014 When building custom polyhedra with `type: 'mesh'`, supply `verticesZUp: [x0,y0,z0, ...]` in standard MuJoCo Z-up metres. You do NOT need to convert to Three.js Y-up `vertices` or supply `renderVertices`, and closed meshes with negative signed volume are automatically flipped right-side out.",
+        "Z-UP CUSTOM MESHES \u2014 When building custom polyhedra with `type: 'mesh'`, supply `verticesZUp: [x0,y0,z0, ...]` in Z-up millimetres. You do NOT need to convert to Three.js Y-up `vertices` or supply `renderVertices`, and closed meshes with negative signed volume are automatically flipped right-side out.",
         "GOTCHA: geom pos is body-local, not world-space: for a body at pos [0,0,0.4] with a box half-extent of 0.4, local z=0 is the box's vertical center (world z=0.4) and local z=+0.4 is the TOP FACE (world z=0.8). A common mistake is picking pos values as if they were world heights (e.g. z=0.5, 0.55); those either sit right at the surface or float outside the box entirely. When placing decoration on a face, pick the face-normal coordinate at ~half-extent and keep the other two coordinates well inside \u00b1half-extent (e.g. \u00b160-80% of it) so the feature reads clearly instead of hugging an edge.",
         "Arbitrary mesh: type=mesh with vertices=[x0,y0,z0,...] and faces=[i0,j0,k0,...] (triangles)",
         "CRITICAL: mesh vertex coordinate system: X=right, Y=up (height), Z=toward camera. This is Three.js world space, NOT MuJoCo Z-up. The ground plane is at Y=0.",
@@ -751,7 +751,7 @@
     "sculpting": {
       "whatItIs": "Free-form modelling: the shape is whatever you pushed it into, rather than something described by parameters. Use sculpting when the thing wanted is organic or particular: a face, an animal, a worn tool, a hand. Not for an organic part that must fit a board to be machined or have a flat back: a lattice cage, smoothed, gets its outline and thickness exact (see workflow step 3).",
       "howToWork": "physics_create_sculpt from the closest base, then physics_probe_sculpt to find real coordinates on it, then physics_sculpt in passes: gross shape with 'grab' at a large radius, features with 'draw' and 'pinch' at a smaller one, then 'smooth' over the brush marks. Holes through the clay and pieces cut off are physics_sculpt_cut, which keeps the body sculptable. Read the shape back with physics_get_sculpt, look at it with physics_get_screenshot, and physics_undo_sculpt anything that landed wrong rather than patching over it.",
-      "coordinates": "Points are in the body's own frame in metres, Z-up, exactly as for physics_paint. The bases are built around the origin, sizeMm across (100 mm unless physics_create_sculpt was given another), so on a new sphere [0, 0, 0.05] is near the top and [0.05, 0, 0] near its +X side. Read real sizes from physics_get_sculpt. A declarative `sculpt` on a body without sizeMm is still built 240 mm across, as it always was.",
+      "coordinates": "Points are in the body's own frame in millimetres, Z-up, exactly as for physics_paint. The bases are built around the origin, sizeMm across (100 mm unless physics_create_sculpt was given another), so on a new sphere [0, 0, 0.05] is near the top and [0.05, 0, 0] near its +X side. Read real sizes from physics_get_sculpt. A declarative `sculpt` on a body without sizeMm is still built 240 mm across, as it always was.",
       "bases": {
         "sphere": "A ball of clay. The start when no other base is close.",
         "cube": "Flat faces and hard edges to cut into. Good for anything built rather than grown.",
@@ -800,7 +800,7 @@
     "cloth": {
       "whatItIs": "Cloth is a body with a `cloth` field and `geoms: []`: simulated fabric (XPBD, its own solver beside MuJoCo), drawn from its particles. It collides with rigid geoms and, by layer, with other cloth; it never passes through cloth. Two ways to make it: `garment`, a draft modelled round a dress form (a body with `bodyForm`) and cut into pieces at its seams, or `pieces` with `seams` and `ties`, flat outlines placed in 3D and sewn (sails, flags, bags, anything not worn). A garment is refitted whenever its form's measurements or pose change; nothing about its shape is stored.",
       "howToWork": "Make the form first (a body with `bodyForm`, see nodeFields), then one body per garment with `cloth: {garment: {garment: <kind>, fitTo: <form name>, ...}, layer}` in the same physics_build_scene call. A fitted garment is worn wherever its form stands; its own pos is ignored. Without fitTo, give `garment.form` (measurements) and it is cut to those, stands at its own pos and, with nothing inside it, falls. Building takes seconds to a minute per scene: the garments are modelled, sewn and settled before the first frame. Look from the back and side as well as the front, after physics_play, before calling it done.",
-      "coordinates": "Every length and position is millimetres (stored as metres; fractions, degrees, ratios and counts are as named). Points on a garment (curves, sculpt, darts, planes, trims `at`, arrange `to`) are in the form's frame: Z up from the floor under it, +x the wearer's left, -y the front. A pattern point (`at` on a piece) is [u, v] on its flat piece, mm. physics_get_object on the form returns `bodyForm` as set and `bodyFormAsBuilt` with every measurement, unset ones filled; on a garment, `cloth` as set, `clothSummary.draftResolved` and per-piece `pieceDetails`; all in mm, as physics_get_scene gives them.",
+      "coordinates": "Every length and position is millimetres (fractions, degrees, ratios and counts are as named). Points on a garment (curves, sculpt, darts, planes, trims `at`, arrange `to`) are in the form's frame: Z up from the floor under it, +x the wearer's left, -y the front. A pattern point (`at` on a piece) is [u, v] on its flat piece, mm. physics_get_object on the form returns `bodyForm` as set and `bodyFormAsBuilt` with every measurement, unset ones filled; on a garment, `cloth` as set, `clothSummary.draftResolved` and per-piece `pieceDetails`; all in mm, as physics_get_scene gives them.",
       "garmentKinds": "garment: 'tshirt' | 'dress' | 'skirt' | 'gown' | 'jacket' | 'trousers' (from the neck or waist) and 'tube' | 'sock' | 'hat' (round a limb: `over` 'armL'|'armR'|'legL'|'legR'|'head', `from`/`to` 0 root..1 end, `cap` closes the `to` end, `gores` panels round). A kind is only a set of defaults: every field below can be set on any of them. Core fields: top ('neck' | 'waist' | height mm), legs (follows each leg: trousers), ease (mm of circumference at chest/waist/hip), waistEase, length (mm below the waist), flare (hem over hip; trousers: hem over thigh), train, sleeve (mm from shoulder point; 0 sleeveless), cuff (mm round; 0 as wide as the sleeve), armhole (mm deeper), neckline (mm below the neck point), opening (open down the centre front), fitted (darted under the bust), material, rgba. Asymmetric sleeves: set optional `sleeveL` and/or `sleeveR` (mm; `0` omits that side's sleeve cleanly) to override symmetric `sleeve`.",
       "shaping": "cuts: planes taking away the cloth on the normal's side ({point, normal, on?, front?, z?, x?, mirror?, name?}). seams: planes sewn, or `open` (an opening), each named; supports `on?: string | string[]` (e.g. `[\"front\", \"back\"]`, `\"torso\"`, `\"sleeveL\"`, `\"sleeveR\"`) so torso seams do not slice sleeves. curves: {name, kind: 'seam'|'open'|'cut'|'line', points [[x,y,z]...] on the garment, closed?, mirror?}; a seam ended inside a panel becomes a dart; 'line' only marks a line for trims. darts: false for none, or a list {name, apex, direction or to, length?, back? (double-ended), mirror?}; apex/to are a point, {landmark, offset}, {z: height|'hps'|'shoulder'|'bust'|'waist'|'hip'|'crotch', dz?, x?, back?} or {limb, along: fraction|'joint', dAlong?, face}. edges: {along: 'neckline'|'hem'|'top'|'cuff'|'end', profile: {points [[t, value]...], repeat?}, side?, width? (mm)} shapes an edge's level along it: t a fraction along it; value a fraction of a neckline's depth, mm longer on any other edge. sculpt: {at, radius, amount (mm off the body; negative closer), mirror?} dabs on the silhouette. fullness: {along: a seam between two panels (an edge such as a skirt's top is not one: add a `seams` plane where the fullness goes in), kind: 'ease'|'gather'|'knife'|'box'|'inverted', ratio, count? or at?, from?/to?, stitched?, pressed?, facing?, side? or panels?}.",
       "addOns": "trims: {kind: 'stud'|'button'|'bead'|'zipper'|'buckle'|'stitch', along: a garment line (edge or seam name, e.g. opening, neckline, hem, cuff, side, a curve's name) or at: [x,y,z], spacing?, size?, rgba?, offset? (mm across the line; a list for rows), fastened? (buttons or a zip on an opening: true/false, or 0..1 done up from the bottom), lap?, stand?}. Buttons on an opening get matching buttonholes on the lapping front. rods: boning {along, kind?: 'spiralSteel'|'flatSteel'|'plastic'|'hoopSteel', stiffness?, z?}. elastics: {along, ratio? (relaxed over cut length), length?, stiffness?}. pockets: {panel, at? [across, up] fractions, width?, height?, rgba?}. belt: true or {width?, ratio?, at?, material?, rgba?, buckle?}; beltLoops. collar (mm): {stand? (up the neck to the fold), standFront?, fall? (from the fold down over the stand), point? (corners past the neckline's ends), round? (corner radius), separateStand?, material?, materialOverrides?, rgba?}. lapels (needs opening; mm): {break? (below the neck point), width?, peak?, rollAt? (fraction out from centre front), notch?, shawl?}. attached: a piece of any outline sewn along a line {name, outline [[u,v]...] mm, along, sewn? (outline point indices: the stretch sewn on), span? [from, to] fractions of the line, repeat?, joins?, material?, materialOverrides?, rgba?, pattern?, bend?}. pattern: {svg, scale? (a tile's width, mm; a factor with tile false), tile?, angle?} printed across the pieces. pieceFabrics: [{piece, material?, materialOverrides?, rgba?}], a piece's own fabric or colour: a panel (`front` takes frontL, frontR) or a piece sewn on (`collar`, `pocket`, an attachment); later win.",
@@ -814,8 +814,8 @@
   "examples": [
     {
       "title": "Falling Sphere",
-      "description": "A single sphere dropped from height 3m with a free joint. Simplest possible simulation.",
-      "code": "physics_build_scene(bodies=[{\"id\":\"ball\",\"name\":\"ball\",\"pos\":[0,0,3],\"joints\":[{\"name\":\"ball_free\",\"type\":\"free\"}],\"geoms\":[{\"name\":\"ball_geom\",\"type\":\"sphere\",\"size\":[0.25],\"rgba\":[0.2,0.6,1,1],\"mass\":1}]}])"
+      "description": "A single sphere dropped from 3000 mm up with a free joint. Simplest possible simulation.",
+      "code": "physics_build_scene(bodies=[{\"id\":\"ball\",\"name\":\"ball\",\"pos\":[0,0,3000],\"joints\":[{\"name\":\"ball_free\",\"type\":\"free\"}],\"geoms\":[{\"name\":\"ball_geom\",\"type\":\"sphere\",\"size\":[250],\"rgba\":[0.2,0.6,1,1],\"mass\":1}]}])"
     },
     {
       "title": "Stack of Boxes",
@@ -827,7 +827,7 @@
           "pos": [
             0,
             0,
-            0.25
+            250
           ],
           "joints": [
             {
@@ -840,9 +840,9 @@
               "name": "box1_g",
               "type": "box",
               "size": [
-                0.25,
-                0.25,
-                0.25
+                250,
+                250,
+                250
               ],
               "rgba": [
                 0.8,
@@ -860,7 +860,7 @@
           "pos": [
             0,
             0,
-            0.75
+            750
           ],
           "joints": [
             {
@@ -873,9 +873,9 @@
               "name": "box2_g",
               "type": "box",
               "size": [
-                0.25,
-                0.25,
-                0.25
+                250,
+                250,
+                250
               ],
               "rgba": [
                 0.2,
@@ -893,7 +893,7 @@
           "pos": [
             0,
             0,
-            1.25
+            1250
           ],
           "joints": [
             {
@@ -906,9 +906,9 @@
               "name": "box3_g",
               "type": "box",
               "size": [
-                0.25,
-                0.25,
-                0.25
+                250,
+                250,
+                250
               ],
               "rgba": [
                 0.2,
@@ -932,7 +932,7 @@
           "pos": [
             0,
             0,
-            3
+            3000
           ],
           "joints": [
             {
@@ -959,12 +959,12 @@
                 0,
                 0,
                 0,
-                1.2,
+                1200,
                 0,
                 0
               ],
               "size": [
-                0.04
+                40
               ],
               "rgba": [
                 0.6,
@@ -978,10 +978,10 @@
               "name": "bob",
               "type": "sphere",
               "size": [
-                0.15
+                150
               ],
               "pos": [
-                1.2,
+                1200,
                 0,
                 0
               ],
@@ -1007,7 +1007,7 @@
           "pos": [
             0,
             0,
-            1
+            1000
           ],
           "joints": [
             {
@@ -1022,7 +1022,7 @@
               "actuator": {
                 "type": "velocity",
                 "kv": 10,
-                "ctrlValue": 2.0
+                "ctrlValue": 2
               }
             }
           ],
@@ -1031,8 +1031,8 @@
               "name": "disc",
               "type": "cylinder",
               "size": [
-                0.4,
-                0.05
+                400,
+                50
               ],
               "rgba": [
                 0.8,
@@ -1056,7 +1056,7 @@
           "pos": [
             0,
             0,
-            3
+            3000
           ],
           "joints": [
             {
@@ -1069,9 +1069,9 @@
               "name": "core",
               "type": "box",
               "size": [
-                0.4,
-                0.1,
-                0.1
+                400,
+                100,
+                100
               ],
               "rgba": [
                 1,
@@ -1084,7 +1084,7 @@
               "name": "tip_r",
               "type": "sphere",
               "size": [
-                0.15
+                150
               ],
               "rgba": [
                 0,
@@ -1093,7 +1093,7 @@
                 1
               ],
               "pos": [
-                0.45,
+                450,
                 0,
                 0
               ]
@@ -1102,8 +1102,8 @@
               "name": "tip_l",
               "type": "capsule",
               "size": [
-                0.05,
-                0.25
+                50,
+                250
               ],
               "rgba": [
                 0,
@@ -1112,7 +1112,7 @@
                 1
               ],
               "pos": [
-                -0.45,
+                -450,
                 0,
                 0
               ],
@@ -1126,9 +1126,9 @@
               "name": "blob",
               "type": "ellipsoid",
               "size": [
-                0.2,
-                0.08,
-                0.15
+                200,
+                80,
+                150
               ],
               "rgba": [
                 1,
@@ -1139,15 +1139,15 @@
               "pos": [
                 0,
                 0,
-                0.22
+                220
               ]
             },
             {
               "name": "spike",
               "type": "cylinder",
               "size": [
-                0.03,
-                0.2
+                30,
+                200
               ],
               "rgba": [
                 1,
@@ -1158,7 +1158,7 @@
               "pos": [
                 0,
                 0,
-                -0.28
+                -280
               ],
               "euler": [
                 0,
@@ -1206,10 +1206,10 @@
                 0,
                 0,
                 0,
-                3.0
+                3000
               ],
               "size": [
-                0.06
+                60
               ],
               "rgba": [
                 0.6,
@@ -1223,12 +1223,12 @@
               "name": "top",
               "type": "sphere",
               "size": [
-                0.12
+                120
               ],
               "pos": [
                 0,
                 0,
-                3.0
+                3000
               ],
               "rgba": [
                 0.9,
@@ -1263,7 +1263,7 @@
           "pos": [
             0,
             0,
-            3
+            3000
           ],
           "joints": [
             {
@@ -1285,12 +1285,12 @@
                 0,
                 0,
                 0,
-                1,
+                1000,
                 0,
                 0
               ],
               "size": [
-                0.05
+                50
               ],
               "rgba": [
                 0.6,
@@ -1304,10 +1304,10 @@
               "name": "bob1",
               "type": "sphere",
               "size": [
-                0.12
+                120
               ],
               "pos": [
-                1,
+                1000,
                 0,
                 0
               ],
@@ -1325,7 +1325,7 @@
               "id": "pole2",
               "name": "pole2",
               "pos": [
-                1,
+                1000,
                 0,
                 0
               ],
@@ -1349,12 +1349,12 @@
                     0,
                     0,
                     0,
-                    1,
+                    1000,
                     0,
                     0
                   ],
                   "size": [
-                    0.05
+                    50
                   ],
                   "rgba": [
                     0.5,
@@ -1368,17 +1368,17 @@
                   "name": "bob2",
                   "type": "sphere",
                   "size": [
-                    0.15
+                    150
                   ],
                   "pos": [
-                    1,
+                    1000,
                     0,
                     0
                   ],
                   "rgba": [
                     0.2,
                     0.6,
-                    1.0,
+                    1,
                     1
                   ],
                   "mass": 14
@@ -1400,7 +1400,7 @@
           "pos": [
             0,
             0,
-            0.05
+            50
           ],
           "joints": [
             {
@@ -1424,8 +1424,8 @@
               "name": "gear1_cyl",
               "type": "cylinder",
               "size": [
-                0.5,
-                0.05
+                500,
+                50
               ],
               "rgba": [
                 0.8,
@@ -1442,9 +1442,9 @@
           "id": "gear2",
           "name": "gear2",
           "pos": [
-            1.05,
+            1050,
             0,
-            0.05
+            50
           ],
           "joints": [
             {
@@ -1463,8 +1463,8 @@
               "name": "gear2_cyl",
               "type": "cylinder",
               "size": [
-                0.5,
-                0.05
+                500,
+                50
               ],
               "rgba": [
                 0.2,
@@ -1476,7 +1476,7 @@
             }
           ],
           "coupleTargetId": "gear1",
-          "coupleRatio": -1.0,
+          "coupleRatio": -1,
           "children": []
         }
       ]
@@ -1496,7 +1496,7 @@
           "pos": [
             0,
             0,
-            0.015
+            15
           ],
           "static": true,
           "geoms": [
@@ -1504,9 +1504,9 @@
               "name": "base_plate",
               "type": "box",
               "size": [
-                0.04,
-                0.025,
-                0.015
+                40,
+                25,
+                15
               ],
               "rgba": [
                 0.35,
@@ -1596,7 +1596,7 @@
             },
             {
               "edges": "top",
-              "sizeMm": 2.0,
+              "sizeMm": 2,
               "mode": "round"
             }
           ]
@@ -1607,37 +1607,37 @@
           "pos": [
             0,
             0,
-            0.04
+            40
           ],
           "type": "lathe",
           "profile": [
             [
-              0.004,
-              -0.008
+              4,
+              -8
             ],
             [
-              0.022,
-              -0.008
+              22,
+              -8
             ],
             [
-              0.022,
-              -0.003
+              22,
+              -3
             ],
             [
-              0.016,
+              16,
               0
             ],
             [
-              0.022,
-              0.003
+              22,
+              3
             ],
             [
-              0.022,
-              0.008
+              22,
+              8
             ],
             [
-              0.004,
-              0.008
+              4,
+              8
             ]
           ],
           "rgba": [
@@ -1662,9 +1662,9 @@
           "id": "cup",
           "name": "cup",
           "pos": [
-            0.4,
+            400,
             0,
-            0.03
+            30
           ],
           "joints": [],
           "geoms": [
@@ -1672,8 +1672,8 @@
               "name": "cup_outer",
               "type": "cylinder",
               "size": [
-                0.038,
-                0.03
+                38,
+                30
               ],
               "rgba": [
                 0.95,
@@ -1688,11 +1688,11 @@
               "pos": [
                 0,
                 0,
-                0.004
+                4
               ],
               "size": [
-                0.034,
-                0.03
+                34,
+                30
               ],
               "csg": "difference"
             }
@@ -1704,7 +1704,7 @@
           "pos": [
             0,
             0,
-            0.001
+            1
           ],
           "joints": [
             {
@@ -1717,8 +1717,8 @@
               "name": "coin_geom",
               "type": "cylinder",
               "size": [
-                0.02,
-                0.001
+                20,
+                1
               ],
               "mass": 0.01,
               "rgba": [
@@ -1761,21 +1761,21 @@
       "notes": [
         "isComposite:true switches this body to composite mode; its own geoms/joints are only used as a template (first geom's type/size/rgba, first joint's damping/stiffness), not emitted individually.",
         "compositeCount is a STRING like \"25 1 1\" (25 segments along the 1D chain), not an array.",
-        "compositeSize is a STRING like \"1.5\" (total extent in meters before curving), not a number.",
+        "compositeSize is a STRING like \"1500\" (total extent in millimetres before curving), not a number.",
         "compositeCurve is a MuJoCo composite curve-shape spec string, e.g. \"s 0 0\" for straight; pass whatever MuJoCo's <composite curve=\"...\"> attribute accepts.",
         "weldLastToId anchors the LAST auto-generated segment to another body, useful for a rope/cable strung between two fixed points."
       ],
-      "code": "physics_build_scene(bodies=[{\"id\":\"cable1\",\"name\":\"cable1\",\"pos\":[0,0,2],\"isComposite\":true,\"compositeType\":\"cable\",\"compositeCount\":\"25 1 1\",\"compositeSize\":\"1.5\",\"compositeCurve\":\"s 0 0\",\"geoms\":[{\"type\":\"capsule\",\"size\":[0.02],\"rgba\":[0.15,0.1,0.05,1]}],\"joints\":[{\"damping\":0.05,\"stiffness\":0.0}]}])"
+      "code": "physics_build_scene(bodies=[{\"id\":\"cable1\",\"name\":\"cable1\",\"pos\":[0,0,2000],\"isComposite\":true,\"compositeType\":\"cable\",\"compositeCount\":\"25 1 1\",\"compositeSize\":\"1500\",\"compositeCurve\":\"s 0 0\",\"geoms\":[{\"type\":\"capsule\",\"size\":[20],\"rgba\":[0.15,0.1,0.05,1]}],\"joints\":[{\"damping\":0.05,\"stiffness\":0}]}])"
     },
     {
       "title": "Procedural OpenSCAD Shape Spawning",
-      "description": "Spawn a procedural OpenSCAD body at height 2.5m using raw SCAD code, automatically compiling it into a dynamic mesh.",
-      "code": "physics_build_scene(bodies=[{\"id\":\"scad_gear\",\"name\":\"scad_gear\",\"pos\":[0,0,2.5],\"joints\":[{\"name\":\"gear_free\",\"type\":\"free\"}],\"scad\":\"gear_radius = 0.4; // [0.1:1.0]\\ngear_height = 0.2; // [0.05:0.5]\\ntooth_count = 6; // [3:12]\\ndifference() {\\n  cylinder(r=gear_radius, h=gear_height, center=true, $fn=24);\\n  for(i=[0:tooth_count-1]) {\\n    rotate(i*360/tooth_count) translate([gear_radius,0,0]) cube([0.1,0.1,gear_height*1.5], center=true);\\n  }\\n}\"}])"
+      "description": "Spawn a procedural OpenSCAD body at 2500 mm up using raw SCAD code, automatically compiling it into a dynamic mesh.",
+      "code": "physics_build_scene(bodies=[{\"id\":\"scad_gear\",\"name\":\"scad_gear\",\"pos\":[0,0,2500],\"joints\":[{\"name\":\"gear_free\",\"type\":\"free\"}],\"scad\":\"gear_radius = 400; // [100:1000]\\ngear_height = 200; // [50:500]\\ntooth_count = 6; // [3:12]\\ndifference() {\\n  cylinder(r=gear_radius, h=gear_height, center=true, $fn=24);\\n  for(i=[0:tooth_count-1]) {\\n    rotate(i*360/tooth_count) translate([gear_radius,0,0]) cube([100,100,gear_height*1.5], center=true);\\n  }\\n}\"}])"
     },
     {
       "title": "Curved Track (isCurve): rigid ramp a ball rolls along",
       "description": "A static spline track built from auto-generated convex box segments, plus a ball dropped at the top. The ball follows the concave valley and climbs the far side, which is not possible with a single concave mesh (convex hull) or a floppy composite cable.",
-      "code": "physics_build_scene(bodies=[{\"id\":\"track1\",\"name\":\"track1\",\"pos\":[0,0,0],\"isCurve\":true,\"curvePoints\":[[-1.6,0,1.4],[-0.55,0,0.45],[0.45,0,0.12],[1.6,0,0.7]],\"curveWidth\":0.5,\"curveThickness\":0.06,\"curveSegments\":28},{\"id\":\"ball1\",\"name\":\"ball1\",\"pos\":[-1.5,0,1.75],\"joints\":[{\"name\":\"ball1_free\",\"type\":\"free\"}],\"geoms\":[{\"name\":\"ball1_geom\",\"type\":\"sphere\",\"size\":[0.12],\"rgba\":[0.2,0.6,1,1],\"mass\":1}]}])",
+      "code": "physics_build_scene(bodies=[{\"id\":\"track1\",\"name\":\"track1\",\"pos\":[0,0,0],\"isCurve\":true,\"curvePoints\":[[-1600,0,1400],[-550,0,450],[450,0,120],[1600,0,700]],\"curveWidth\":500,\"curveThickness\":60,\"curveSegments\":28},{\"id\":\"ball1\",\"name\":\"ball1\",\"pos\":[-1500,0,1750],\"joints\":[{\"name\":\"ball1_free\",\"type\":\"free\"}],\"geoms\":[{\"name\":\"ball1_geom\",\"type\":\"sphere\",\"size\":[120],\"rgba\":[0.2,0.6,1,1],\"mass\":1}]}])",
       "notes": [
         "curveClosed:true joins the spline into a seamless loop; see the oval_track preset (banked oval + circulating marble).",
         "curveBank tilts the surface into turns: banked-equilibrium speed is v^2 = g*r*tan(bank). Negative bank raises the outside edge for counter-clockwise travel."
@@ -1804,7 +1804,7 @@
     {
       "title": "How far apart are those two holes?",
       "description": "Aim roughly at each hole and let the snap find the real centres. The reply says what it landed on, the diameters it found, and how far each guess had to move.",
-      "code": "physics_measure(start=[0.012, 0.0, 0.02], end=[0.048, 0.0, 0.02], withinMm=4)"
+      "code": "physics_measure(start=[12, 0, 20], end=[48, 0, 20], withinMm=4)"
     }
   ],
   "machining": {
@@ -1838,6 +1838,6 @@
     "HOLLOW SHAPES AUTO-DECOMPOSE: concave/hollow meshes (solidity < 0.92) are automatically broken into convex pieces so cavities work without proxy walls; check collidesAs and collisionPending in physics_get_scene_summary.",
     "NEVER HIDE GEOMS WITH ALPHA: rgba alpha 0 is invisible on screen but still collides and has mass. Use role:'collision' for invisible colliders and role:'visual' for non-colliding visuals.",
     "SCRIPT API & DIAGNOSTICS: all script calls require the 'api.' prefix (api.getTime(), api.setActuatorControl('<joint>_actuator', v)), and 'script' on a SceneNode is a single string. Check scriptWarnings and physics_get_state.worker.scriptProblems.",
-    "OPENSCAD & TEXT: wrap OpenSCAD in scale([0.001,0.001,0.001]) for metres, replace leftover primitive geoms when converting a body to SCAD, and use physics_apply_pattern(pattern:'text') instead of OpenSCAD text()."
+    "OPENSCAD & TEXT: write OpenSCAD in millimetres, unscaled, replace leftover primitive geoms when converting a body to SCAD, and use physics_apply_pattern(pattern:'text') instead of OpenSCAD text()."
   ]
 }
