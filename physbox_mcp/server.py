@@ -2606,7 +2606,8 @@ async def physics_paint(
     front_only: bool | None = None,
 ) -> Any:
     payload = compact_dict(
-        targetId=id, at=at, atMm=atMm, rgba=rgba, radius=radius, radiusMm=radiusMm,
+        targetId=id, at=at, atMm=atMm, rgba=rgba,
+        radius=None if radiusMm is not None else radius, radiusMm=radiusMm,
         geomName=geomName, flow=flow, erase=erase, strokes=strokes, line=line,
         hardness=hardness, symmetry=symmetry, normal=normal, frontOnly=front_only,
     )
