@@ -1404,6 +1404,10 @@ async def physics_export_cut(
     tab_width_mm: float | None = None,
     seam_allowance_mm: float | None = None,
     stitch_pitch_mm: float | None = None,
+    hem_allowance_mm: float | None = None,
+    edge_allowance_mm: dict[str, float] | None = None,
+    fold: bool | None = None,
+    fabric_width_mm: float | None = None,
     to_etch: bool = False,
     out_dir: str | None = None,
 ) -> Any:
@@ -1424,6 +1428,10 @@ async def physics_export_cut(
         tabWidthMm=tab_width_mm,
         seamAllowanceMm=seam_allowance_mm,
         stitchPitchMm=stitch_pitch_mm,
+        hemAllowanceMm=hem_allowance_mm,
+        edgeAllowanceMm=edge_allowance_mm,
+        fold=fold,
+        fabricWidthMm=fabric_width_mm,
         # The bytes come back when they are kept: on disk, or handed to Etch.
         includeFiles=True if (out_dir is not None or to_etch) else False,
     )
