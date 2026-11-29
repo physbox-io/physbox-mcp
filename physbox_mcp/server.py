@@ -2492,13 +2492,17 @@ async def physics_get_screenshot(
     scale: float | None = None,
     render: bool | None = None,
     render_samples: int | None = None,
+    prepare_only: bool | None = None,
 ) -> Any:
     result = await get_conn(Ph).send("SCREENSHOT", compact_dict(
         showColliders=show_colliders, showEdges=show_edges, wireframe=wireframe, clean=clean, scale=scale,
-        render=render, renderSamples=render_samples), timeout=90.0 if render else 60.0)
+        render=render, renderSamples=render_samples, prepareOnly=prepare_only),
+        timeout=150.0 if (prepare_only or render) else 60.0)
     if not isinstance(result, dict) or not result.get("ok"):
         error = result.get("error") if isinstance(result, dict) else "Unknown error"
         raise RuntimeError(f"Screenshot failed: {error}")
+    if prepare_only or result.get("prepared"):
+        return result
     data_url = result.get("dataUrl", "")
     if "," not in data_url:
         raise ValueError("Invalid image data URL returned from simulator")
