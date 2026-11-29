@@ -1408,6 +1408,7 @@ async def physics_export_cut(
     edge_allowance_mm: dict[str, float] | None = None,
     fold: bool | None = None,
     fabric_width_mm: float | None = None,
+    sizes: bool | str | list[str] | None = None,
     to_etch: bool = False,
     out_dir: str | None = None,
 ) -> Any:
@@ -1432,6 +1433,7 @@ async def physics_export_cut(
         edgeAllowanceMm=edge_allowance_mm,
         fold=fold,
         fabricWidthMm=fabric_width_mm,
+        sizes=sizes,
         # The bytes come back when they are kept: on disk, or handed to Etch.
         includeFiles=True if (out_dir is not None or to_etch) else False,
     )
@@ -2221,6 +2223,28 @@ async def physics_measure(
         return {"ok": False, "error": "Give start and end to measure a distance or angle, or body to measure its tilt."}
     payload = compact_dict(**{"from": start, "to": end, "corner": corner, "snap": snap, "withinMm": withinMm, "body": body, "axis": axis})
     return await get_conn(Ph).send("MEASURE", payload, timeout=60.0)
+
+@mcp.tool(description=get_doc(physics_docs, "physics_detach_piece", "Detach what a garment's settings make (collar, lapels, pockets, belt, darts) into pieces of its own, as the editor's Detach to edit does."))
+async def physics_detach_piece(id: str, piece: str) -> Any:
+    payload = compact_dict(targetId=id, piece=piece)
+    return await get_conn(Ph).send("DETACH_PIECE", payload, timeout=120.0)
+
+@mcp.tool(description=get_doc(physics_docs, "physics_list_fabrics", "Every fabric a cloth can name, built-in and the scene's own, with its numbers. Read-only."))
+async def physics_list_fabrics(name: str | None = None) -> Any:
+    return await get_conn(Ph).send("LIST_FABRICS", compact_dict(name=name), timeout=30.0)
+
+@mcp.tool(description=get_doc(physics_docs, "physics_set_fabric", "Define, change or remove one of the scene's own fabrics: a built-in fabric's numbers changed, under a name of its own."))
+async def physics_set_fabric(
+    name: str,
+    base: str | None = None,
+    overrides: dict[str, float | None] | None = None,
+    remove: bool | None = None,
+) -> Any:
+    payload = compact_dict(name=name, base=base, remove=remove)
+    # null clears an override back to the base's, so it is sent as given.
+    if overrides is not None:
+        payload["overrides"] = overrides
+    return await get_conn(Ph).send("SET_FABRIC", payload, timeout=120.0)
 
 @mcp.tool(description=get_doc(physics_docs, "physics_section", "Cut the Mesh parts square to a world axis and return the cut's outlines, areas, holes, thickest and necks."))
 async def physics_section(
