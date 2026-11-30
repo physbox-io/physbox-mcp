@@ -2255,34 +2255,40 @@ async def physics_section(
     payload = compact_dict(axis=axis, atMm=at_mm, bodyId=body_id)
     return await get_conn(Ph).send("SECTION", payload, timeout=120.0)
 
-@mcp.tool(description=get_doc(physics_docs, "physics_import_stl", "Import a binary or ASCII STL file into the 3D physics simulation as a parametric OpenSCAD node, raw mesh, or primitive."))
+@mcp.tool(description=get_doc(physics_docs, "physics_import_stl", "Import a binary or ASCII STL, PLY, or OBJ mesh (including per-vertex RGB colors) into the 3D physics simulation."))
 async def physics_import_stl(
     stlData: str | None = None,
     name: str = "imported_stl",
-    importMode: str = "scad_parametric",
+    importMode: str | None = None,
     pos: list[float] | None = None,
     scale: float | list[float] | None = None,
     dynamic: bool | None = None,
     path: str | None = None,
     replace_id: str | None = None,
+    format: str | None = None,
+    vertexColors: str | None = None,
 ) -> Any:
     timeout = 60.0
     # Replacing a body keeps its name unless one is given.
     keep_name = replace_id is not None and name == "imported_stl"
     if path is not None:
-        # An STL big enough to matter (a sculpt, a scan) is far too big to pass
+        # An STL/PLY/OBJ big enough to matter (a sculpt, a scan) is far too big to pass
         # inline as stlData, so read it here the way load_scene_file reads a scene.
         file = _local_path(path)
         if not file.is_file():
             raise RuntimeError(f"No file at {file}" + (f" (from {path})" if str(file) != path else ""))
-        # As a data URL: bare base64 of a big binary STL can contain "solid" by
+        ext = file.suffix.lower()
+        if format is None and ext in (".stl", ".ply", ".obj"):
+            format = ext[1:]
+        mime = "model/ply" if format == "ply" else "model/obj" if format == "obj" else "model/stl"
+        # As a data URL: bare base64 of a big binary file can contain ASCII markers by
         # chance, and the app would then try to read it as ASCII.
-        stlData = "data:model/stl;base64," + base64.b64encode(file.read_bytes()).decode("ascii")
+        stlData = f"data:{mime};base64," + base64.b64encode(file.read_bytes()).decode("ascii")
         if name == "imported_stl" and not keep_name:
             name = file.stem
         timeout = 180.0
     if not stlData:
-        raise RuntimeError("Give path (an STL file on disk) or stlData (the file inline, base64 or ASCII).")
+        raise RuntimeError("Give path (an STL, PLY, or OBJ file on disk) or stlData (the file inline, base64 or ASCII).")
     payload = compact_dict(
         stlData=stlData,
         name=None if keep_name else name,
@@ -2291,6 +2297,8 @@ async def physics_import_stl(
         scale=scale,
         dynamic=dynamic,
         replaceId=replace_id,
+        format=format,
+        vertexColors=vertexColors,
     )
     size = len(stlData)
     # Same limit, and for the same reason, as physics_load_scene_file.
@@ -2301,6 +2309,89 @@ async def physics_import_stl(
             "(the first one started), or use Import STL in the app."
         )
     return await get_conn(Ph).send("IMPORT_STL", payload, timeout=timeout)
+
+@mcp.tool(description=get_doc(physics_docs, "physics_run_mesh_script", "Run a sandboxed JavaScript procedural mesh script in a Web Worker to generate a watertight 3D mesh (SDFs, spline lofts, 2D polygon extrusions, and per-vertex colors)."))
+async def physics_run_mesh_script(
+    code: str,
+    name: str | None = None,
+    pos: list[float] | None = None,
+    dynamic: bool | None = None,
+    replace_id: str | None = None,
+    rgba: list[float] | None = None,
+    timeoutMs: int | None = None,
+) -> Any:
+    payload = compact_dict(
+        code=code,
+        name=name,
+        pos=pos,
+        dynamic=dynamic,
+        replaceId=replace_id,
+        rgba=rgba,
+        timeoutMs=timeoutMs,
+    )
+    return await get_conn(Ph).send("RUN_MESH_SCRIPT", payload, timeout=60.0)
+
+@mcp.tool(description=get_doc(physics_docs, "physics_loft_spline", "Loft a smooth watertight 3D mesh along a Catmull-Rom spline with horizon-stabilized or parallel-transport frames, tapered/elliptical radii, and optional flat base."))
+async def physics_loft_spline(
+    points: list[list[float]],
+    radii: float | list[Any] | None = None,
+    twistDeg: float | None = None,
+    segments: int | None = None,
+    radialSegments: int | None = None,
+    frame: str | None = None,
+    flattenBaseZ: float | None = None,
+    capEnds: bool | None = None,
+    closed: bool | None = None,
+    name: str | None = None,
+    pos: list[float] | None = None,
+    dynamic: bool | None = None,
+    replace_id: str | None = None,
+    rgba: list[float] | None = None,
+) -> Any:
+    payload = compact_dict(
+        points=points,
+        radii=radii,
+        twistDeg=twistDeg,
+        segments=segments,
+        radialSegments=radialSegments,
+        frame=frame,
+        flattenBaseZ=flattenBaseZ,
+        capEnds=capEnds,
+        closed=closed,
+        name=name,
+        pos=pos,
+        dynamic=dynamic,
+        replaceId=replace_id,
+        rgba=rgba,
+    )
+    return await get_conn(Ph).send("LOFT_SPLINE", payload, timeout=60.0)
+
+@mcp.tool(description=get_doc(physics_docs, "physics_create_sdf", "Build a watertight smooth-filleted 3D mesh from a declarative CSG/SDF tree (union, smooth_union, subtract, smooth_subtract, intersect; sphere, ellipsoid, box, capsule, tapered_capsule, cone, cylinder, torus)."))
+async def physics_create_sdf(
+    tree: dict[str, Any],
+    resolutionMm: float | None = None,
+    resolution: int | None = None,
+    smoothPasses: int | None = None,
+    bounds: dict[str, list[float]] | None = None,
+    name: str | None = None,
+    pos: list[float] | None = None,
+    dynamic: bool | None = None,
+    replace_id: str | None = None,
+    rgba: list[float] | None = None,
+) -> Any:
+    payload = compact_dict(
+        tree=tree,
+        resolutionMm=resolutionMm,
+        resolution=resolution,
+        smoothPasses=smoothPasses,
+        bounds=bounds,
+        name=name,
+        pos=pos,
+        dynamic=dynamic,
+        replaceId=replace_id,
+        rgba=rgba,
+    )
+    return await get_conn(Ph).send("CREATE_SDF", payload, timeout=90.0)
 
 @mcp.tool(description=get_doc(physics_docs, "physics_import_profile", "Make a flat part from an SVG, or from an outline traced from a picture."))
 async def physics_import_profile(
@@ -2669,6 +2760,7 @@ async def physics_apply_pattern(
     preview: bool = False,
     patterns: list[dict[str, Any]] | None = None,
     image_path: str | None = None,
+    svg: str | None = None,
 ) -> Any:
     # The 'image' pattern's picture, read here from disk: the app cannot reach
     # the agent's files. image_path, or options.image_path in any one pattern.
@@ -2681,7 +2773,7 @@ async def physics_apply_pattern(
         targetId=id, at=at, normal=normal, pattern=pattern, options=options,
         depthMm=depthMm, emboss=emboss, borderMm=borderMm, cellMm=cellMm, projection=projection,
         twistDeg=twistDeg, scale=scale, stopAtDeg=stopAtDeg, color=color, remove=remove or None, preview=preview or None,
-        patterns=patterns,
+        patterns=patterns, svg=svg,
     )
     # The textured surface is built in the app's texture worker: a big face
     # at fine detail, or a curved one being unwrapped, takes some seconds.
