@@ -940,6 +940,7 @@ async def physics_export_print(
     separate: bool | None = None,
     plate: bool | None = None,
     filaments: int | None = None,
+    palette: list[str] | None = None,
     bed_mm: list[float] | None = None,
     margin_mm: float | None = None,
     filename: str | None = None,
@@ -951,6 +952,7 @@ async def physics_export_print(
         separate=separate,
         plate=plate,
         filaments=filaments,
+        palette=palette,
         bedMm=bed_mm,
         marginMm=margin_mm,
         filename=filename,
@@ -2270,6 +2272,7 @@ async def physics_import_stl(
     replace_id: str | None = None,
     format: str | None = None,
     vertexColors: str | None = None,
+    center: bool | None = None,
 ) -> Any:
     timeout = 60.0
     # Replacing a body keeps its name unless one is given.
@@ -2302,6 +2305,7 @@ async def physics_import_stl(
         replaceId=replace_id,
         format=format,
         vertexColors=vertexColors,
+        center=center,
     )
     size = len(stlData)
     # Same limit, and for the same reason, as physics_load_scene_file.
@@ -2313,7 +2317,7 @@ async def physics_import_stl(
         )
     return await get_conn(Ph).send("IMPORT_STL", payload, timeout=timeout)
 
-@mcp.tool(description=get_doc(physics_docs, "physics_run_mesh_script", "Run a sandboxed JavaScript procedural mesh script in a Web Worker to generate a watertight 3D mesh (SDFs, spline lofts, 2D polygon extrusions, and per-vertex colors)."))
+@mcp.tool(description=get_doc(physics_docs, "physics_run_mesh_script", "Run a sandboxed JavaScript procedural mesh script in a Web Worker to generate a watertight 3D mesh (SDFs, spline lofts with displace, revolved profiles, 2D polygon extrusions, custom parametric meshes, and per-vertex colors)."))
 async def physics_run_mesh_script(
     code: str,
     name: str | None = None,
@@ -2334,7 +2338,7 @@ async def physics_run_mesh_script(
     )
     return await get_conn(Ph).send("RUN_MESH_SCRIPT", payload, timeout=60.0)
 
-@mcp.tool(description=get_doc(physics_docs, "physics_loft_spline", "Loft a smooth watertight 3D mesh along a Catmull-Rom spline with horizon-stabilized or parallel-transport frames, tapered/elliptical radii, and optional flat base."))
+@mcp.tool(description=get_doc(physics_docs, "physics_loft_spline", "Loft a smooth watertight 3D mesh along a Catmull-Rom spline with horizon-stabilized or parallel-transport frames, tapered/elliptical radii, and optional flat base (segments max 512, radialSegments max 128)."))
 async def physics_loft_spline(
     points: list[list[float]],
     radii: float | list[Any] | None = None,
@@ -2369,7 +2373,7 @@ async def physics_loft_spline(
     )
     return await get_conn(Ph).send("LOFT_SPLINE", payload, timeout=60.0)
 
-@mcp.tool(description=get_doc(physics_docs, "physics_create_sdf", "Build a watertight smooth-filleted 3D mesh from a declarative CSG/SDF tree (union, smooth_union, subtract, smooth_subtract, intersect; sphere, ellipsoid, box, capsule, tapered_capsule, cone, cylinder, torus)."))
+@mcp.tool(description=get_doc(physics_docs, "physics_create_sdf", "Build a watertight smooth-filleted 3D mesh from a declarative CSG/SDF tree (union, smooth_union, intersect, smooth_intersect with children; subtract, smooth_subtract with a/b or 2-element children; sphere, ellipsoid, box with size, capsule, tapered_capsule, cone, cylinder with a/b, torus)."))
 async def physics_create_sdf(
     tree: dict[str, Any],
     resolutionMm: float | None = None,
