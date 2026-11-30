@@ -2772,6 +2772,7 @@ async def physics_sculpt(
     strokes: list[dict[str, Any]] | None = None,
     depthMm: float | None = None,
     hardness: float | None = None,
+    line: bool | None = None,
 ) -> Any:
     payload = compact_dict(
         targetId=id,
@@ -2789,6 +2790,7 @@ async def physics_sculpt(
         strokes=strokes,
         depthMm=depthMm,
         hardness=hardness,
+        line=line,
     )
     return await get_conn(Ph).send("SCULPT", payload, timeout=60.0)
 
