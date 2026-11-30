@@ -1562,6 +1562,7 @@ async def physics_add_simulation(
     include_pry_notches: bool | None = None,
     separable: bool | None = None,
     master_id: str | None = None,
+    include_children: bool | None = None,
     method: str | None = None,
     silicone: str | None = None,
     split_sleeve: bool | None = None,
@@ -1613,6 +1614,7 @@ async def physics_add_simulation(
         stage: For kind='machining': one step instead of the finished part, 0 the stock (pins bored), k the block after setups 1 to k stood as it is for setup k, or 'all' for every step not yet in the scene
         body_id: Optional mold body ID when kind='mold_cast' to simulate what would be cast from an existing mold body
         master_id: The part to cut, carve, slice or mold, comma-separated for several (default: every body). For kind 'relief', 'machining', 'laser', 'contour', 'tube', 'mold', and 'mold_cast' without body_id
+        include_children: When False with master_id, simulate only the named body(ies) without pulling in unrequested child subtrees (default True)
         method: For kind='mold_cast', not with body_id: 'rigid' (default, a printed mold), 'silicone' (pour box, silicone poured, mold turned over and vented, material poured), 'sand' or 'lost-pla' (pattern in its flask, metal poured): the whole job to the finished piece
         silicone, split_sleeve, cover_mm, silicone_budget_g, shape: For method='silicone': 'platinum' (default) or 'tin' silicone, separable split sleeve (default True), silicone cover thickness (mm), silicone budget (g), and sleeve shape ('fit', 'round', 'box')
         hole, hole_dia_mm, hole_at_mm: For method='silicone': a hole through the silicone, as physics_make_pour_box takes them; 'pour' pours through it
@@ -1708,6 +1710,7 @@ async def physics_add_simulation(
         includePryNotches=include_pry_notches,
         separable=separable,
         masterId=master_id,
+        includeChildren=include_children,
         method=method,
         silicone=silicone,
         splitSleeve=split_sleeve,
