@@ -2229,6 +2229,17 @@ async def physics_measure(
     payload = compact_dict(**{"from": start, "to": end, "corner": corner, "snap": snap, "withinMm": withinMm, "body": body, "axis": axis})
     return await get_conn(Ph).send("MEASURE", payload, timeout=60.0)
 
+@mcp.tool(description=get_doc(physics_docs, "physics_sew_on", "Sew a sleeve, tube or hood onto a garment along one of its lines, sized to the line and the body it goes round, as the editor's Sew on does."))
+async def physics_sew_on(
+    id: str,
+    shape: str,
+    along: str,
+    options: dict[str, Any] | None = None,
+) -> Any:
+    # Lengths in options are mm; the app converts them.
+    payload = compact_dict(targetId=id, shape=shape, along=along, options=options)
+    return await get_conn(Ph).send("SEW_ON", payload, timeout=180.0)
+
 @mcp.tool(description=get_doc(physics_docs, "physics_detach_piece", "Detach what a garment's settings make (collar, lapels, pockets, belt, darts) into pieces of its own, as the editor's Detach to edit does."))
 async def physics_detach_piece(id: str, piece: str) -> Any:
     payload = compact_dict(targetId=id, piece=piece)
