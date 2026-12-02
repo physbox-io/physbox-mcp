@@ -2618,7 +2618,6 @@ async def physics_set_camera(
 
 @mcp.tool(description=get_doc(physics_docs, "physics_get_screenshot", "Capture current rendered frame of 3D viewport as a PNG image."))
 async def physics_get_screenshot(
-    show_colliders: bool | None = None,
     show_edges: bool | None = None,
     wireframe: bool | None = None,
     clean: bool | None = None,
@@ -2628,7 +2627,7 @@ async def physics_get_screenshot(
     prepare_only: bool | None = None,
 ) -> Any:
     result = await get_conn(Ph).send("SCREENSHOT", compact_dict(
-        showColliders=show_colliders, showEdges=show_edges, wireframe=wireframe, clean=clean, scale=scale,
+        showEdges=show_edges, wireframe=wireframe, clean=clean, scale=scale,
         render=render, renderSamples=render_samples, prepareOnly=prepare_only),
         timeout=150.0 if (prepare_only or render) else 60.0)
     if not isinstance(result, dict) or not result.get("ok"):
