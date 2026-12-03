@@ -2235,7 +2235,7 @@ async def physics_measure(
     payload = compact_dict(**{"from": start, "to": end, "corner": corner, "snap": snap, "withinMm": withinMm, "body": body, "axis": axis})
     return await get_conn(Ph).send("MEASURE", payload, timeout=60.0)
 
-@mcp.tool(description=get_doc(physics_docs, "physics_sew_on", "Sew a sleeve, tube or hood onto a garment along one of its lines, sized to the line and the body it goes round, as the editor's Sew on does."))
+@mcp.tool(description=get_doc(physics_docs, "physics_sew_on", "Sew a sleeve, tube, hood, brim, ruffle, pocket, bow or patch onto a garment along one of its lines, sized to the line and the body it goes round, as the editor's Sew on does."))
 async def physics_sew_on(
     id: str,
     shape: str,
