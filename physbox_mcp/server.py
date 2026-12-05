@@ -1782,6 +1782,8 @@ async def circuit_get_summary() -> Any:
 async def circuit_run_sim(
     analysis: str | None = None,
     domain: str | None = None,
+    simLength: float | None = None,
+    simResolution: str | None = None,
     sourceNodeId: str | None = None,
     outputNet: str | None = None,
     fStart: float | None = None,
@@ -1799,6 +1801,8 @@ async def circuit_run_sim(
     payload = compact_dict(
         analysis=analysis,
         domain=domain,
+        simLength=simLength,
+        simResolution=simResolution,
         sourceNodeId=sourceNodeId,
         outputNet=outputNet,
         fStart=fStart,
@@ -1849,8 +1853,21 @@ async def circuit_set_edges(edges: list[Any]) -> Any:
     return await get_conn(C).send("SET_EDGES", {"edges": edges})
 
 @mcp.tool(description=get_doc(circuit_docs, "circuit_set_circuit", "Set both components and wires and optionally run SPICE simulation"))
-async def circuit_set_circuit(nodes: list[Any], edges: list[Any], runSim: bool = True) -> Any:
-    return await get_conn(C).send("SET_CIRCUIT", {"nodes": nodes, "edges": edges, "runSim": runSim})
+async def circuit_set_circuit(
+    nodes: list[Any],
+    edges: list[Any],
+    runSim: bool = True,
+    simLength: float | None = None,
+    simResolution: str | None = None,
+) -> Any:
+    payload = compact_dict(
+        nodes=nodes,
+        edges=edges,
+        runSim=runSim,
+        simLength=simLength,
+        simResolution=simResolution,
+    )
+    return await get_conn(C).send("SET_CIRCUIT", payload)
 
 @mcp.tool(description=get_doc(circuit_docs, "circuit_validate_circuit", "Validate circuit nodes and wire connections for missing nodes or ground errors."))
 async def circuit_validate_circuit(nodes: list[Any] | None = None, edges: list[Any] | None = None) -> Any:
@@ -1862,12 +1879,20 @@ async def circuit_get_schema() -> Any:
     return get_reference_docs(circuit_docs)
 
 @mcp.tool(description=get_doc(circuit_docs, "circuit_get_waveforms", "Return component waveforms"))
-async def circuit_get_waveforms() -> Any:
-    return await get_conn(C).send("GET_WAVEFORMS")
+async def circuit_get_waveforms(
+    maxPoints: int | None = None,
+    nodeIds: list[str] | None = None,
+) -> Any:
+    payload = compact_dict(maxPoints=maxPoints, nodeIds=nodeIds)
+    return await get_conn(C).send("GET_WAVEFORMS", payload or None)
 
 @mcp.tool(description=get_doc(circuit_docs, "circuit_get_history", "Return simulation waveform history"))
-async def circuit_get_history() -> Any:
-    return await get_conn(C).send("GET_HISTORY")
+async def circuit_get_history(
+    maxPoints: int | None = None,
+    nodeIds: list[str] | None = None,
+) -> Any:
+    payload = compact_dict(maxPoints=maxPoints, nodeIds=nodeIds)
+    return await get_conn(C).send("GET_HISTORY", payload or None)
 
 @mcp.tool(description=get_doc(circuit_docs, "circuit_get_screenshot", "Capture current rendered frame of circuit canvas as a PNG image."))
 async def circuit_get_screenshot() -> Any:
