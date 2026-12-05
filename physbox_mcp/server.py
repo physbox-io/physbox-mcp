@@ -3673,9 +3673,11 @@ async def etch_set_svg(
     thickness_mm: float | None = None,
     machine: str | None = None,
     true_size: bool | None = None,
+    append: bool | None = None,
 ) -> Any:
     return await get_conn(Et).send("SET_SVG", compact_dict(
-        svg=svg, name=name, thicknessMm=thickness_mm, machine=machine, trueSize=true_size,
+        svg=svg, name=name, thicknessMm=thickness_mm, machine=machine,
+        trueSize=true_size, append=append,
     ))
 
 @mcp.tool(description=get_doc(etch_docs, "etch_export_svg", "Export active design as SVG XML string"))
@@ -3716,12 +3718,14 @@ async def etch_add_image(
     image: str,
     options: dict | None = None,
     layerId: str | None = None,
+    x: float | None = None,
+    y: float | None = None,
 ) -> Any:
     # Longer than the default 10s: the bytes have to cross the bridge and the
     # tracer runs on the browser's main thread, and a timeout here would leave
     # the import half-done rather than not done.
     return await get_conn(Et).send("ADD_IMAGE", compact_dict(
-        image=image, options=options, layerId=layerId
+        image=image, options=options, layerId=layerId, x=x, y=y
     ), timeout=60.0)
 
 @mcp.tool(description=get_doc(etch_docs, "etch_combine", "Union, subtract, intersect or exclude shapes into one path; offset/inset/outset outlines; sweep/unsweep variable-width curves; join/unjoin pieces; fretwork; fill a shape with a texture (or unfill); repeat shapes by symmetry"))
@@ -3866,13 +3870,15 @@ async def etch_make_perforation(
     slotLengthMm: float | None = None,
     pitchMm: float | None = None,
     ramp: str | None = None,
+    axis: str | None = None,
 ) -> Any:
     # It reports the web — the material between two neighbouring holes — because
     # that is the number that decides whether the panel survives being cut, and
     # it is not visible in any of the settings that produced it.
     return await get_conn(Et).send("MAKE_PERFORATION", compact_dict(
         x=x, y=y, width=width, height=height, lattice=lattice, shape=shape,
-        sizeMm=sizeMm, slotLengthMm=slotLengthMm, pitchMm=pitchMm, ramp=ramp
+        sizeMm=sizeMm, slotLengthMm=slotLengthMm, pitchMm=pitchMm, ramp=ramp,
+        axis=axis,
     ))
 
 @mcp.tool(description=get_doc(etch_docs, "etch_update_layer", "Change one layer's settings in place — operation, holding, depth, overrides"))
@@ -4062,8 +4068,14 @@ async def etch_validate_document() -> Any:
     return await get_conn(Et).send("VALIDATE_DOCUMENT")
 
 @mcp.tool(description=get_doc(etch_docs, "etch_update_element", "Update one element in place"))
-async def etch_update_element(id: str, updates: dict) -> Any:
-    return await get_conn(Et).send("UPDATE_ELEMENT", {"elementId": id, "updates": updates})  # not "id": see circuit_update_component
+async def etch_update_element(
+    id: str,
+    updates: dict | None = None,
+    delete: bool | None = None,
+) -> Any:
+    if delete:
+        return await get_conn(Et).send("DELETE_ELEMENT", {"elementId": id})
+    return await get_conn(Et).send("UPDATE_ELEMENT", {"elementId": id, "updates": updates or {}})  # not "id": see circuit_update_component
 
 @mcp.tool(description=get_doc(etch_docs, "etch_save_preset", "Save the document as a user preset"))
 async def etch_save_preset(name: str) -> Any:
@@ -4075,7 +4087,15 @@ async def etch_delete_preset(name: str) -> Any:
 
 @mcp.tool(description=get_doc(etch_docs, "etch_get_screenshot", "Capture the canvas as a PNG"))
 async def etch_get_screenshot(scale: float = 2.0) -> Any:
-    return await get_conn(Et).send("SCREENSHOT", {"scale": scale}, timeout=30.0)
+    result = await get_conn(Et).send("SCREENSHOT", {"scale": scale}, timeout=30.0)
+    if not isinstance(result, dict) or not result.get("ok"):
+        error = result.get("error") if isinstance(result, dict) else "Unknown error"
+        raise RuntimeError(f"Screenshot failed: {error}")
+    data_url = result.get("dataUrl", "")
+    if "," not in data_url:
+        raise ValueError("Invalid image data URL returned from Etch")
+    b64 = data_url.split(",", 1)[1]
+    return Image(data=base64.b64decode(b64), format="png")
 
 @mcp.tool(description=get_doc(etch_docs, "etch_get_note_card", "Return the document's note card markdown"))
 async def etch_get_note_card() -> Any:
