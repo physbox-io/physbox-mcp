@@ -603,7 +603,7 @@
         "csgSectors": "number: how many angular sectors a boolean body with a hole axis is split into for collision (default 16). More hugs the bore more closely, with more geoms.",
         "csgHoleAxis": "'auto' | 'x' | 'y' | 'z': the axis a boolean body's hole runs along, for that sector split. 'auto' takes it from the largest cutter.",
         "csgMass": "number, kg: DEPRECATED alias of collisionMass on a boolean body, still read so older scenes keep their weight. collisionMass, or a body-level mass, wins when set.",
-        "csgFn": "number: OpenSCAD $fn (facets round a circle) for the boolean's generated primitives (default 32).",
+        "csgFn": "number: OpenSCAD $fn (facets round a circle) for the boolean's generated primitives (default: from each one's radius, 32-96, within ~0.05 mm of round). A geom's own facets wins.",
         "managedCollisionFields": "Read-only, written by the app and reported by physics_get_object; never send them: csgHash, csgScad, csgVolume, csgHullVolume, csgCentroid, csgWarning, csgError, collisionHash, collisionDecomposed, collisionSolidity, collisionCavities, collisionIntrusion, collisionWarning, collisionError. Geoms the app generates carry csgDerived ('visual' or 'collider') and colliderOf; they are replaced wholesale on every rebuild, so do not edit them, edit the geoms they come from."
       },
       "couplings_and_welds": {
