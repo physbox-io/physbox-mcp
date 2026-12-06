@@ -900,6 +900,7 @@ async def physics_export_cast(
     sprue_dia_mm: float = 0,
     sprue_at_mm: list[float] | None = None,
     riser_dia_mm: float = 0,
+    riser_at_mm: list[float] | None = None,
     add_riser: bool = True,
     cope_drag_height_mm: float | None = None,
     master_id: str | None = None,
@@ -918,6 +919,7 @@ async def physics_export_cast(
         sprueDiaMm=sprue_dia_mm,
         sprueAtMm=sprue_at_mm,
         riserDiaMm=riser_dia_mm,
+        riserAtMm=riser_at_mm,
         addRiser=add_riser,
         copeDragHeightMm=cope_drag_height_mm,
         # With nowhere to put the file there is no reason to encode a megabyte
