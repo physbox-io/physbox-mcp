@@ -1944,16 +1944,22 @@ async def circuit_get_schema() -> Any:
 async def circuit_get_waveforms(
     maxPoints: int | None = None,
     nodeIds: list[str] | None = None,
+    tStart: float | None = None,
+    tEnd: float | None = None,
+    envelope: bool | None = None,
 ) -> Any:
-    payload = compact_dict(maxPoints=maxPoints, nodeIds=nodeIds)
+    payload = compact_dict(maxPoints=maxPoints, nodeIds=nodeIds, tStart=tStart, tEnd=tEnd, envelope=envelope)
     return await get_conn(C).send("GET_WAVEFORMS", payload or None)
 
 @mcp.tool(description=get_doc(circuit_docs, "circuit_get_history", "Return simulation waveform history"))
 async def circuit_get_history(
     maxPoints: int | None = None,
     nodeIds: list[str] | None = None,
+    tStart: float | None = None,
+    tEnd: float | None = None,
+    envelope: bool | None = None,
 ) -> Any:
-    payload = compact_dict(maxPoints=maxPoints, nodeIds=nodeIds)
+    payload = compact_dict(maxPoints=maxPoints, nodeIds=nodeIds, tStart=tStart, tEnd=tEnd, envelope=envelope)
     return await get_conn(C).send("GET_HISTORY", payload or None)
 
 @mcp.tool(description=get_doc(circuit_docs, "circuit_get_screenshot", "Capture current rendered frame of circuit canvas as a PNG image."))
