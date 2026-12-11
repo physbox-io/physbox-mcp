@@ -8,6 +8,7 @@ import sys
 import json
 import random
 import string
+import tempfile
 import time
 import base64
 import urllib.request
@@ -2292,6 +2293,72 @@ async def physics_toggle_play() -> Any:
 @mcp.tool(description=get_doc(physics_docs, "physics_reset", "Reset physics simulation"))
 async def physics_reset() -> Any:
     return await get_conn(Ph).send("RESET")
+
+@mcp.tool(description=get_doc(
+    physics_docs,
+    "physics_record_audio",
+    "Record lossless stereo WAV audio straight from Mesh's live post-limiter master audio bus and save it to disk.",
+))
+async def physics_record_audio(
+    duration_sec: float = 3.0,
+    out_path: str | None = None,
+    reset_first: bool = False,
+    auto_play: bool = True,
+    studio_reverb: bool | None = None,
+    sample_format: str = "pcm16",
+) -> Any:
+    payload = compact_dict(
+        durationSec=duration_sec,
+        resetFirst=reset_first,
+        autoPlay=auto_play,
+        studioReverb=studio_reverb,
+        sampleFormat=sample_format,
+        includeAudio=True,
+    )
+    timeout = max(30.0, float(duration_sec) + 25.0)
+    result = await get_conn(Ph).send("RECORD_AUDIO", payload, timeout=timeout)
+    if not isinstance(result, dict):
+        raise RuntimeError(f"Unexpected reply from Mesh RECORD_AUDIO: {result!r}")
+    if result.get("ok") is False:
+        raise RuntimeError(result.get("error") or "Audio recording failed in Mesh.")
+
+    b64 = result.get("wavBase64") or ""
+    if not b64:
+        raise RuntimeError("Mesh RECORD_AUDIO returned no WAV payload.")
+    wav_bytes = base64.b64decode(b64)
+
+    default_name = Path(str(result.get("filename") or "mesh_audio.wav")).name or "mesh_audio.wav"
+    if out_path:
+        dest = Path(out_path).expanduser()
+        if dest.exists() and dest.is_dir():
+            dest = dest / default_name
+        elif str(out_path).endswith(("/", os.sep)):
+            dest.mkdir(parents=True, exist_ok=True)
+            dest = dest / default_name
+        else:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+    else:
+        ts = int(time.time() * 1000)
+        stem = Path(default_name).stem
+        dest = Path(tempfile.gettempdir()) / f"{stem}_{ts}.wav"
+
+    dest.write_bytes(wav_bytes)
+    return {
+        "ok": True,
+        "path": str(dest),
+        "bytes": len(wav_bytes),
+        "sample_rate": result.get("sampleRate"),
+        "channels": result.get("channels"),
+        "frames": result.get("frames"),
+        "duration_sec": result.get("durationSec"),
+        "sample_format": result.get("sampleFormat"),
+        "peak_dbfs": result.get("peakDbfs"),
+        "rms_dbfs": result.get("rmsDbfs"),
+        "clipped_samples": result.get("clippedSamples"),
+        "non_silent": result.get("nonSilent"),
+        "studio_reverb": result.get("studioReverb"),
+        "warnings": result.get("warnings") or [],
+    }
 
 @mcp.tool(description=get_doc(physics_docs, "physics_list_presets", "List Mesh presets"))
 async def physics_list_presets() -> Any:
