@@ -51,114 +51,77 @@ MCP Client (e.g. Claude Desktop)
 
 ## Installation
 
-Install the companion server directly from PyPI:
+Paste this to your coding agent (Claude Code, Codex, Cursor, Antigravity, or any other that can run commands on your computer):
 
-```bash
-pip install physbox-mcp
-```
+> Read https://physbox.io/install-mcp.md and follow it to set up the PhysBox MCP server for me.
+
+Then start a new session and open [Volt](https://volt.physbox.io), [Mesh](https://mesh.physbox.io) or [Etch](https://etch.physbox.io) in your browser. The page registers with the server as it loads.
 
 ---
 
 ## Usage & Setup
 
-### 1. Open the Web Applications
-Launch or access the simulation web applications in your web browser:
-*   **Volt:** [volt.physbox.io](https://volt.physbox.io)
-*   **Mesh:** [mesh.physbox.io](https://mesh.physbox.io)
-*   **Etch:** [etch.physbox.io](https://etch.physbox.io)
+### 1. Install uv
 
-As soon as a page finishes loading, it automatically registers with the companion WebSocket server.
+To set it up by hand, install [uv](https://docs.astral.sh/uv/). The server runs through its `uvx` command, so there is no virtual environment to make and no Python to install. On Windows it runs natively; WSL is not needed.
+
+```powershell
+# Windows
+winget install --id=astral-sh.uv -e
+```
+
+```bash
+# macOS or Linux
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Open a new terminal and download the server once. The first download can take longer than an MCP client waits for a server to start:
+
+```bash
+uvx --from physbox-mcp@latest python --version
+```
+
+`@latest` checks for a new release at each start, and uses the cached copy when there is no network.
 
 ### 2. Configure Your MCP Client
 
-#### For Claude Desktop
-Add the following block to your Claude Desktop configuration file (typically located at `AppData/Roaming/Claude/claude_desktop_config.json` on Windows or `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS):
+#### Claude Code
 
-```json
-{
-  "mcpServers": {
-    "physbox-mcp": {
-      "command": "physbox-mcp",
-      "args": ["--stdio"]
-    }
-  }
-}
+```bash
+claude mcp add --scope user physbox-mcp -- uvx physbox-mcp@latest --stdio
 ```
 
-#### For Claude Code / Local Workspace (`.mcp.json`)
-Add a `.mcp.json` file to your project root (or update your global configuration at `~/.claude/mcp.json`):
+#### Claude Desktop, Cursor, Antigravity and others
+
+Add this to the client's MCP config: `%APPDATA%\Claude\claude_desktop_config.json` (Claude Desktop on Windows), `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS), `~/.cursor/mcp.json`, or `~/.gemini/config/mcp_config.json`. VS Code uses `.vscode/mcp.json`, with `servers` in place of `mcpServers`.
 
 ```json
 {
   "mcpServers": {
     "physbox-mcp": {
       "type": "stdio",
-      "command": "physbox-mcp",
-      "args": ["--stdio"]
+      "command": "uvx",
+      "args": ["physbox-mcp@latest", "--stdio"]
     }
   }
 }
 ```
 
-> **Developing from source?** If running directly from a cloned repository or virtual environment, use your Python interpreter:
-> ```json
-> {
->   "mcpServers": {
->     "physbox-mcp": {
->       "type": "stdio",
->       "command": "python",
->       "args": ["-m", "physbox_mcp.server", "--stdio"]
->     }
->   }
-> }
-> ```
-> *(Replace `"python"` with the path to your virtual environment's Python executable if needed, e.g. `/path/to/venv/bin/python`)*.
+If the client cannot find `uvx`, give its full path (`where.exe uvx` on Windows, `which uvx` elsewhere).
 
-#### For Google Antigravity IDE
-
-On Windows/WSL setups, Antigravity IDE reads configuration from the global configuration directory. Because the global directory (`~/.gemini/config/`) may be write-restricted, you should link it to the writable `~/.gemini/antigravity/` folder:
-
-1. In PowerShell, create a **Hard Link** from the global configuration target to the writable user directory:
-   ```powershell
-   # Delete the empty placeholder file if it exists
-   Remove-Item -Path "$env:USERPROFILE\.gemini\config\mcp_config.json" -Force -ErrorAction SilentlyContinue
-   
-   # Create a Hard Link to the writable copy
-   New-Item -ItemType HardLink -Path "$env:USERPROFILE\.gemini\config\mcp_config.json" -Target "$env:USERPROFILE\.gemini\antigravity\mcp_config.json"
-   ```
-
-2. Add the `physbox-mcp` WSL configuration to your `mcp_config.json` (replacing `<your-wsl-distro>` with your WSL distribution such as `Ubuntu-20.04`):
-   ```json
-   {
-     "mcpServers": {
-       "physbox-mcp": {
-         "command": "C:\\Windows\\system32\\wsl.exe",
-         "args": [
-           "-d",
-           "<your-wsl-distro>",
-           "physbox-mcp",
-           "--stdio"
-         ]
-       }
-     }
-   }
-   ```
-   *(If developing from source in WSL, pass your virtual environment's Python binary and `-m physbox_mcp.server` in `args` instead).*
-
-3. **Restart the IDE** (or close and reload the agent chat session) to register the MCP tools natively.
-
+> **Developing from source?** Point `command` at your virtual environment's Python, with `"args": ["-m", "physbox_mcp.server", "--stdio"]`.
 
 ### 3. Run the Companion Server Manually (Optional)
 If you are running the server in HTTP mode rather than Stdio, you can run:
 
 ```bash
 # Starts HTTP server listening on port 3141 (default)
-physbox-mcp
+uvx physbox-mcp@latest
 ```
 
 Or configure custom port parameters:
 ```bash
-physbox-mcp --port=4000
+uvx physbox-mcp@latest --port=4000
 ```
 
 ---
@@ -200,8 +163,8 @@ the one thing that behaves identically on Windows, WSL, macOS and Linux:
   "mcpServers": {
     "physbox-mcp": {
       "type": "stdio",
-      "command": "physbox-mcp",
-      "args": ["--stdio"],
+      "command": "uvx",
+      "args": ["physbox-mcp@latest", "--stdio"],
       "env": {
         "PHYSBOX_API_TOKEN": "pbx_..."
       }
